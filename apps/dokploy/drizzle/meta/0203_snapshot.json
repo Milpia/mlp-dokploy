@@ -1,5 +1,5 @@
 {
-  "id": "883e22a3-6b77-4b93-9f8c-b0ce9f0dcbdb",
+  "id": "f27fc2b9-d6c7-420a-86cf-2e1eeeb42734",
   "prevId": "b1d1b864-a7b9-4c89-872f-67035b0a9879",
   "version": "7",
   "dialect": "postgresql",
@@ -1206,6 +1206,24 @@
           "primaryKey": false,
           "notNull": true,
           "default": false
+        },
+        "ssoAllowedEmails": {
+          "name": "ssoAllowedEmails",
+          "type": "text[]",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "ssoAllowedGroups": {
+          "name": "ssoAllowedGroups",
+          "type": "text[]",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "ssoAllowedEmailDomains": {
+          "name": "ssoAllowedEmailDomains",
+          "type": "text[]",
+          "primaryKey": false,
+          "notNull": false
         },
         "isPreviewDeploymentsActive": {
           "name": "isPreviewDeploymentsActive",
@@ -9232,207 +9250,6 @@
           "onUpdate": "no action"
         }
       },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "public.oidc_sso_auth_event": {
-      "name": "oidc_sso_auth_event",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "text",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "type": {
-          "name": "type",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "outcome": {
-          "name": "outcome",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "reason": {
-          "name": "reason",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "email": {
-          "name": "email",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "user_id": {
-          "name": "user_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "ip": {
-          "name": "ip",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "correlation_id": {
-          "name": "correlation_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "emergency_origin": {
-          "name": "emergency_origin",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": false
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {
-        "oidcSsoAuthEvent_createdAt_idx": {
-          "name": "oidcSsoAuthEvent_createdAt_idx",
-          "columns": [
-            {
-              "expression": "created_at",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {},
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "public.oidc_sso_config": {
-      "name": "oidc_sso_config",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "text",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "mode": {
-          "name": "mode",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'disabled'"
-        },
-        "issuer_url": {
-          "name": "issuer_url",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "client_id": {
-          "name": "client_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "client_secret": {
-          "name": "client_secret",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "access_group": {
-          "name": "access_group",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "admin_group": {
-          "name": "admin_group",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "groups_claim": {
-          "name": "groups_claim",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'groups'"
-        },
-        "extra_scopes": {
-          "name": "extra_scopes",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "''"
-        },
-        "button_label": {
-          "name": "button_label",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'Sign in with SSO'"
-        },
-        "allow_insecure_http": {
-          "name": "allow_insecure_http",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": false
-        },
-        "verified_issuer": {
-          "name": "verified_issuer",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "verified_at": {
-          "name": "verified_at",
-          "type": "timestamp",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "timestamp",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {},
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
       "policies": {},

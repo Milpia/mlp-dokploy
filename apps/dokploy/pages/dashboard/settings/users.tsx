@@ -5,6 +5,7 @@ import type { ReactElement } from "react";
 import superjson from "superjson";
 import { SignInWithSso } from "@/components/auth/sign-in-with-sso";
 import { userManagementVisibility } from "@/components/dashboard/settings/oidc-sso/user-management-visibility";
+import { SecuritySettings } from "@/components/dashboard/settings/users/security-settings";
 import { ShowInvitations } from "@/components/dashboard/settings/users/show-invitations";
 import { ShowUsers } from "@/components/dashboard/settings/users/show-users";
 import { DashboardLayout } from "@/components/layouts/dashboard-layout";
@@ -16,7 +17,8 @@ import { api } from "@/utils/api";
 const Page = () => {
 	const { data: auth } = api.user.get.useQuery();
 	const { data: permissions } = api.user.getPermissions.useQuery();
-	const isOwnerOrAdmin = auth?.role === "owner" || auth?.role === "admin";
+	const isOwner = auth?.role === "owner";
+	const isOwnerOrAdmin = isOwner || auth?.role === "admin";
 	const { data: userManagement } = api.oidcSso.userManagementStatus.useQuery();
 	const { canInvite, canManageRoles, showExpiredNotice } =
 		userManagementVisibility(
@@ -49,6 +51,7 @@ const Page = () => {
 			<ShowUsers />
 			{canInvite && <ShowInvitations />}
 			{canManageRoles && <ManageCustomRoles />}
+			{isOwner && <SecuritySettings />}
 		</div>
 	);
 };

@@ -180,6 +180,9 @@ export const READ_ONLY_POLICY: Readonly<Record<string, ReadOnlyRule>> = {
 	"serverSecurity.*": UNBOUND,
 	"telemetryProvider.*": UNBOUND,
 	"sandbox.*": UNBOUND,
+	// Upstream v0.31.5: changes who owns the instance, so a read-only scope
+	// never takes part in it.
+	"ownershipTransfer.*": UNBOUND,
 	"settings.*": UNBOUND,
 	"certificates.*": UNBOUND,
 	"registry.*": UNBOUND,
@@ -197,6 +200,8 @@ export const READ_ONLY_POLICY: Readonly<Record<string, ReadOnlyRule>> = {
 	"notification.*": OUTSIDE,
 	"oidcSso.*": OUTSIDE,
 	"organization.*": OUTSIDE,
+	// Upstream v0.31.5: only marks the caller's own session as verified.
+	"sensitiveAction.*": OUTSIDE,
 	"tag.*": OUTSIDE,
 	"stripe.*": OUTSIDE,
 	"admin.*": OUTSIDE,

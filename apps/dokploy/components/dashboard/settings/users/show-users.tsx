@@ -29,6 +29,7 @@ import {
 	TableRow,
 } from "@/components/ui/table";
 import { authClient } from "@/lib/auth-client";
+import { withSensitiveVerification } from "@/lib/sensitive-action";
 import { api } from "@/utils/api";
 import { MemberProfileBadge } from "../oidc-sso/member-profile-notice";
 import { AddUserPermissions } from "./add-permissions";
@@ -316,10 +317,14 @@ export const ShowUsers = () => {
 																						}
 
 																						const { error } =
-																							await authClient.organization.removeMember(
-																								{
-																									memberIdOrEmail: member.id,
-																								},
+																							await withSensitiveVerification(
+																								() =>
+																									authClient.organization.removeMember(
+																										{
+																											memberIdOrEmail:
+																												member.id,
+																										},
+																									),
 																							);
 
 																						if (!error) {
@@ -329,7 +334,8 @@ export const ShowUsers = () => {
 																							refetch();
 																						} else {
 																							toast.error(
-																								"Error unlinking user",
+																								error.message ||
+																									"Error unlinking user",
 																							);
 																						}
 																					}}
