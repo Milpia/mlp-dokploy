@@ -33,17 +33,17 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
         with:
-          node-version: 24.4.0
+          node-version: 24.22.1
           cache: pnpm
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
       - name: Install Chromium
-        run: pnpm --filter=dokploy exec playwright-core install --with-deps chromium
+        run: pnpm --filter=./apps/dokploy exec playwright-core install --with-deps chromium
 
       - name: Verify ${{ matrix.provider }}
-        run: pnpm --filter=dokploy run e2e:oidc ${{ matrix.provider }}
+        run: pnpm --filter=./apps/dokploy run e2e:oidc ${{ matrix.provider }}
 
       - name: Upload result
         if: always()
