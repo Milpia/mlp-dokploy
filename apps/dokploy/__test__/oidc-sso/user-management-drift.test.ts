@@ -20,10 +20,13 @@ const REVIEWED_NOT_USER_MANAGEMENT = new Set<string>([
 	"organization.create", // a new organization owned by the caller
 	"organization.update", // owner-only upstream
 	"organization.delete", // owner-only upstream
+	"organization.updateSensitiveActionVerification", // owner-only upstream
+	"ownershipTransfer.cancel", // instance owner only, drops their own offer
+	"ownershipTransfer.decline", // the recipient drops an offer made to them
 	"organization.setDefault", // the caller's own default organization
 ]);
 
-const SUSPICIOUS = /(user|member|invit|role|permission|organization)/i;
+const SUSPICIOUS = /(user|member|invit|role|permission|organization|owner)/i;
 
 type Procedures = Record<
 	string,

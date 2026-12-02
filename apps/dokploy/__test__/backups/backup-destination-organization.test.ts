@@ -11,11 +11,19 @@ const mocks = vi.hoisted(() => ({
 }));
 
 // Milpia (spec 005): the group-profile expiry of members, covered in oidc-sso.
-vi.mock("@dokploy/server/oidc-sso/member-profile/expiry", async (importOriginal) => ({
-	...(await importOriginal<
-		typeof import("@dokploy/server/oidc-sso/member-profile/expiry")
-	>()),
-	checkMemberProfileExpiry: vi.fn(async () => ({ ok: true })),
+vi.mock(
+	"@dokploy/server/oidc-sso/member-profile/expiry",
+	async (importOriginal) => ({
+		...(await importOriginal<
+			typeof import("@dokploy/server/oidc-sso/member-profile/expiry")
+		>()),
+		checkMemberProfileExpiry: vi.fn(async () => ({ ok: true })),
+	}),
+);
+
+vi.mock("@dokploy/server/services/sensitive-action", () => ({
+	isSensitiveActionAllowed: vi.fn(async () => true),
+	SENSITIVE_VERIFICATION_REQUIRED: "SENSITIVE_VERIFICATION_REQUIRED",
 }));
 
 vi.mock("@dokploy/server/db", () => ({

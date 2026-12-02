@@ -60,6 +60,7 @@ const setup = (
 			updateMemberRole: leaf,
 		}),
 		customRole: t.router({ create: leaf, update: leaf, remove: leaf }),
+		ownershipTransfer: t.router({ create: leaf, accept: leaf }),
 		project: t.router({ create: leaf }),
 	});
 	const caller = t.createCallerFactory(router)({

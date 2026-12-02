@@ -12,6 +12,9 @@ export const TRPC_USER_MANAGEMENT_PATHS: ReadonlyMap<
 	["organization.inviteMember", "invite"],
 	["organization.removeInvitation", "cancel_invitation"],
 	["organization.updateMemberRole", "change_role"],
+	// Upstream v0.31.5: both ends change who owns the instance.
+	["ownershipTransfer.create", "change_role"],
+	["ownershipTransfer.accept", "change_role"],
 	// Role definitions (FR-004). Only the path is matched; the router itself
 	// lives under /proprietary and is never imported.
 	["customRole.create", "manage_roles"],

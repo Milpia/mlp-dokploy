@@ -18,8 +18,8 @@ La infraestructura que lo despliega vive en `Milpia/mlp-infrastructure`, y la CL
 - `apps/dokploy`: **Next.js** (pages router, servidor propio) con **tRPC**.
 - `packages/server`: lógica de servidor, **Drizzle ORM** (PostgreSQL) y **better-auth**.
 - Pruebas con **Vitest** (`apps/dokploy/__test__`), lint y formato con **Biome**.
-- Verificación contra proveedores OIDC reales (spec 004): `pnpm --filter=dokploy run e2e:oidc <proveedor|all>` levanta el proveedor en Docker, ejecuta la batería común con Chromium (`playwright-core`) y escribe `specs/004-oidc-provider-compatibility/results/`. `e2e:oidc:matrix` regenera la matriz. Okta y Auth0 solo corren con las variables de sus tenants de prueba; nunca contra entornos de Milpia.
-- Migraciones en `apps/dokploy/drizzle/`, generadas con `pnpm --filter=dokploy run migration:generate`. Solo aditivas (principio II).
+- Verificación contra proveedores OIDC reales (spec 004): `pnpm --filter=./apps/dokploy run e2e:oidc <proveedor|all>` levanta el proveedor en Docker, ejecuta la batería común con Chromium (`playwright-core`) y escribe `specs/004-oidc-provider-compatibility/results/`. `e2e:oidc:matrix` regenera la matriz. Okta y Auth0 solo corren con las variables de sus tenants de prueba; nunca contra entornos de Milpia.
+- Migraciones en `apps/dokploy/drizzle/`, generadas con `pnpm --filter=./apps/dokploy run migration:generate`. Solo aditivas (principio II).
 
 ## Flujo de Git
 
@@ -36,15 +36,15 @@ La infraestructura que lo despliega vive en `Milpia/mlp-infrastructure`, y la CL
 
 ### Checklist del PR que trae una versión de upstream
 
-- [ ] **Orden y numeración de migraciones.** El fork se basa en un tag publicado de upstream, y las migraciones de Milpia van justo detrás de su última (hoy, de `0203_chief_goliath` a `0206_medical_red_shift`, detrás de la `0202` de upstream `v0.31.4`: 207 migraciones en total. En la sincronización con `v0.31.4` se movieron desde `0196`–`0199` y se subió el `when` de `0196_worthless_ravenous`, que era anterior a la última de Milpia aplicada en prod). Cada versión nueva de upstream traerá sus propias migraciones con esos mismos números. En el PR de sincronización:
+- [ ] **Orden y numeración de migraciones.** El fork se basa en un tag publicado de upstream, y las migraciones de Milpia van justo detrás de su última (hoy, de `0209_chief_goliath` a `0212_medical_red_shift`, detrás de la `0208` de upstream `v0.31.6`: 213 migraciones en total. En la sincronización con `v0.31.4` se movieron desde `0196`–`0199` y se subió el `when` de `0196_worthless_ravenous`, que era anterior a la última de Milpia aplicada en prod; en la de `v0.31.6` se movieron desde `0203`–`0206` y ninguna de upstream necesitó cambiar su `when`). Cada versión nueva de upstream traerá sus propias migraciones con esos mismos números. En el PR de sincronización:
   1. Las de upstream conservan su número y su posición. Las de Milpia se mueven detrás: se renombran el `.sql` y el snapshot al número siguiente, y se actualiza su entrada en `apps/dokploy/drizzle/meta/_journal.json`.
   2. El SQL de una migración de Milpia que ya se haya aplicado en algún entorno **no cambia de contenido**. Se hace idempotente (`CREATE TABLE IF NOT EXISTS`, `ADD COLUMN IF NOT EXISTS`, `CREATE INDEX IF NOT EXISTS`), porque al moverla se ejecutará de nuevo.
   3. Drizzle aplica solo las migraciones cuya fecha (`when`) es posterior a la última aplicada, y salta las demás **en silencio**. Toda migración nueva de upstream tiene que tener un `when` posterior al de la última migración de Milpia aplicada en prod. Si no lo tiene, se sube su `when` en el journal, manteniendo el orden, y se anota en el PR.
-  4. Se comprueba que la cadena completa aplica limpia **en una base nueva**: `pnpm --filter=dokploy exec vitest run --config __test__/vitest.config.ts __test__/oidc-sso/db-adapters.test.ts` aplica todas las migraciones del journal, en orden, sobre un PGlite vacío. El PR anota cuántas migraciones hay y cuáles son las de Milpia.
+  4. Se comprueba que la cadena completa aplica limpia **en una base nueva**: `pnpm --filter=./apps/dokploy exec vitest run --config __test__/vitest.config.ts __test__/oidc-sso/db-adapters.test.ts` aplica todas las migraciones del journal, en orden, sobre un PGlite vacío. El PR anota cuántas migraciones hay y cuáles son las de Milpia.
   5. Se comprueba también aplicándolas sobre una copia de la base de datos de prod o del laboratorio antes del merge.
 - [ ] **Workflows nuevos o cambiados** en `.github/workflows/`. Los que publican en el Docker Hub de Dokploy o usan sus secretos se desactivan en el fork, con `gh workflow disable "<nombre>"`. La imagen de Milpia solo la publica `milpia-image.yml`.
 - [ ] La suite de `oidc-sso` y `pnpm typecheck` pasan sobre el resultado del merge.
-- [ ] `pnpm --filter=dokploy run e2e:oidc all` pasa sobre el resultado del merge, y la matriz regenerada (`e2e:oidc:matrix`) va en el PR. Si un proveedor falla por su propia versión y no por la de upstream, se anota en `specs/004-oidc-provider-compatibility/limitations.md`.
+- [ ] `pnpm --filter=./apps/dokploy run e2e:oidc all` pasa sobre el resultado del merge, y la matriz regenerada (`e2e:oidc:matrix`) va en el PR. Si un proveedor falla por su propia versión y no por la de upstream, se anota en `specs/004-oidc-provider-compatibility/limitations.md`.
 
 ## Reglas de trabajo: restricciones
 
