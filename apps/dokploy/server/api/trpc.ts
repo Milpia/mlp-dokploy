@@ -338,23 +338,25 @@ export const cliProcedure = planProcedure.use(({ ctx, next }) => {
 	});
 });
 
-export const adminProcedure = planProcedure.use(({ ctx, next }) => {
-	if (
-		!ctx.session ||
-		!ctx.user ||
-		(ctx.user.role !== "owner" && ctx.user.role !== "admin")
-	) {
-		throw new TRPCError({ code: "UNAUTHORIZED" });
-	}
-	return next({
-		ctx: {
-			// infers the `session` as non-nullable
-			session: ctx.session,
-			user: ctx.user,
-			// session: { ...ctx.session, user: ctx.user },
-		},
-	});
-});
+export const adminProcedure = planProcedure
+	.use(({ ctx, next }) => {
+		if (
+			!ctx.session ||
+			!ctx.user ||
+			(ctx.user.role !== "owner" && ctx.user.role !== "admin")
+		) {
+			throw new TRPCError({ code: "UNAUTHORIZED" });
+		}
+		return next({
+			ctx: {
+				// infers the `session` as non-nullable
+				session: ctx.session,
+				user: ctx.user,
+				// session: { ...ctx.session, user: ctx.user },
+			},
+		});
+	})
+	.use(userManagementGuard);
 
 export const ownerProcedure = adminProcedure.use(({ ctx, next }) => {
 	if (ctx.user.role !== "owner") {

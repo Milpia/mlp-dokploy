@@ -61,7 +61,7 @@ const setup = (
 		}),
 		customRole: t.router({ create: leaf, update: leaf, remove: leaf }),
 		ownershipTransfer: t.router({ create: leaf, accept: leaf }),
-		project: t.router({ create: leaf }),
+		project: t.router({ create: leaf, reassign: leaf }),
 	});
 	const caller = t.createCallerFactory(router)({
 		user: { id: userId },
@@ -92,6 +92,22 @@ describe("tRPC user-management guard (spec 002)", () => {
 			expect(handler).not.toHaveBeenCalled();
 		},
 	);
+
+	it("FR-003/FR-004: project.reassign reaches the handler only for the user-management group", async () => {
+		const denied = setup();
+		await expect(
+			call(denied.caller, "project.reassign", { userId: "dev-1" }),
+		).rejects.toSatisfy(
+			(error: unknown) =>
+				error instanceof TRPCError && error.code === "FORBIDDEN",
+		);
+		expect(denied.handler).not.toHaveBeenCalled();
+
+		const allowed = setup({ groups: ["admins"], lastSsoLoginAt: NOW });
+		await expect(
+			call(allowed.caller, "project.reassign", { userId: "dev-1" }),
+		).resolves.toBe("handled");
+	});
 
 	it("FR-012: records the denial with action, target and IP", async () => {
 		const { caller, recorded } = setup();
