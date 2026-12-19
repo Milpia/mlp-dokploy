@@ -1,5 +1,3 @@
-import path from "node:path";
-import { paths } from "@dokploy/server/constants";
 import {
 	createDeploymentVolumeBackup,
 	updateDeploymentStatus,
@@ -15,7 +13,11 @@ import {
 } from "@dokploy/server/utils/process/execAsync";
 import { scheduledJobs, scheduleJob } from "node-schedule";
 import { quote } from "shell-quote";
-import { getS3Credentials, normalizeS3Path } from "../backups/utils";
+import {
+	getS3Credentials,
+	getS3CredentialsOptions,
+	normalizeS3Path,
+} from "../backups/utils";
 import { sendVolumeBackupNotifications } from "../notifications/volume-backup";
 import { backupVolume, getVolumeServiceAppName } from "./backup";
 
@@ -88,10 +90,13 @@ const cleanupOldVolumeBackups = async (
 	if (!keepLatestCount) return;
 
 	try {
-		const rcloneFlags = getS3Credentials(destination);
+		const rcloneFlags = getS3Credentials(
+			destination,
+			await getS3CredentialsOptions(serverId),
+		);
 		const s3AppName = getVolumeServiceAppName(volumeBackup);
-		const backupFilesPath = `:s3:${destination.bucket}/${s3AppName}/${normalizeS3Path(prefix || "")}`;
-		const listCommand = `rclone lsf ${rcloneFlags.join(" ")} --include "${volumeName}-*.tar" ${quote([backupFilesPath])}`;
+		const backupFilesPath = `:s3:${destination.bucket}/${normalizeS3Path(prefix || "")}${s3AppName}/`;
+		const listCommand = `rclone lsf ${rcloneFlags.join(" ")} --include "${volumeName}-*.{tar,tar.bin}" ${quote([backupFilesPath])}`;
 		const sortAndPick = `sort -r | tail -n +$((${keepLatestCount}+1)) | xargs -I{}`;
 		const deleteCommand = `rclone delete ${rcloneFlags.join(" ")} ${quote([backupFilesPath])}{}`;
 		const fullCommand = `${listCommand} | ${sortAndPick} ${deleteCommand}`;
@@ -159,18 +164,6 @@ export const runVolumeBackup = async (volumeBackupId: string) => {
 			);
 		}
 	} catch (error) {
-		const { VOLUME_BACKUPS_PATH } = paths(!!serverId);
-		const volumeBackupPath = path.join(
-			VOLUME_BACKUPS_PATH,
-			volumeBackup.appName,
-		);
-		// delete all the .tar files
-		const command = `rm -rf ${quote([volumeBackupPath])}/*.tar`;
-		if (serverId) {
-			await execAsyncRemote(serverId, command);
-		} else {
-			await execAsync(command);
-		}
 		await updateDeploymentStatus(deployment.deploymentId, "error");
 
 		// Send error notification

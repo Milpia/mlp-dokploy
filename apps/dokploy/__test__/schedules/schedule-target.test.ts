@@ -7,6 +7,17 @@ const state = vi.hoisted(() => ({
 	updated: [] as Record<string, unknown>[],
 }));
 
+// Milpia (spec 005): the group-profile expiry of members, covered in oidc-sso.
+vi.mock(
+	"@dokploy/server/oidc-sso/member-profile/expiry",
+	async (importOriginal) => ({
+		...(await importOriginal<
+			typeof import("@dokploy/server/oidc-sso/member-profile/expiry")
+		>()),
+		checkMemberProfileExpiry: vi.fn(async () => ({ ok: true })),
+	}),
+);
+
 vi.mock("@dokploy/server/services/permission", () => ({
 	checkPermission: vi.fn(),
 	checkServicePermissionAndAccess: vi.fn((_ctx: unknown, id: string) => {
@@ -30,17 +41,19 @@ vi.mock("@dokploy/server/services/schedule", async (importOriginal) => ({
 	}),
 }));
 
-vi.mock("@dokploy/server", async (importOriginal) => ({
-	...(await importOriginal<Record<string, unknown>>()),
-	removeScheduleJob: vi.fn(),
-	scheduleJob: vi.fn(),
-}));
-vi.mock("@dokploy/server/index", async (importOriginal) => ({
-	...(await importOriginal<Record<string, unknown>>()),
-	runCommand: vi.fn(() =>
-		Promise.resolve({ status: "done", deploymentId: "d", logPath: "/tmp/x" }),
-	),
-}));
+// Both specifiers resolve to the same module, so they must get the same mock.
+const serverMock = vi.hoisted(
+	() => async (importOriginal: () => Promise<Record<string, unknown>>) => ({
+		...(await importOriginal()),
+		removeScheduleJob: vi.fn(),
+		scheduleJob: vi.fn(),
+		runCommand: vi.fn(() =>
+			Promise.resolve({ status: "done", deploymentId: "d", logPath: "/tmp/x" }),
+		),
+	}),
+);
+vi.mock("@dokploy/server", serverMock);
+vi.mock("@dokploy/server/index", serverMock);
 vi.mock("@/server/api/utils/audit", () => ({ audit: vi.fn() }));
 vi.mock("@/server/api/utils/plan-limits", () => ({
 	assertScheduledJobLimit: vi.fn(),

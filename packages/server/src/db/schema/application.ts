@@ -12,6 +12,7 @@ import {
 import { createInsertSchema } from "drizzle-zod";
 import { nanoid } from "nanoid";
 import { z } from "zod";
+import { azureDevops } from "./azure-devops";
 import { bitbucket } from "./bitbucket";
 import { deployments } from "./deployment";
 import { domains } from "./domain";
@@ -36,6 +37,8 @@ import {
 	HealthCheckSwarmSchema,
 	type LabelsSwarm,
 	LabelsSwarmSchema,
+	type LogDriverSwarm,
+	LogDriverSwarmSchema,
 	type NetworkSwarm,
 	NetworkSwarmSchema,
 	type PlacementSwarm,
@@ -59,8 +62,8 @@ import {
 	BUILD_TOKEN_REGEX,
 	encryptedText,
 	generateAppName,
-	optionalShmSizeSchema,
 	isSafeBuildPath,
+	optionalShmSizeSchema,
 } from "./utils";
 
 const buildPath = z.string().refine(isSafeBuildPath, BUILD_PATH_MESSAGE);
@@ -72,6 +75,7 @@ export const sourceType = pgEnum("sourceType", [
 	"gitlab",
 	"bitbucket",
 	"gitea",
+	"azure-devops",
 	"drop",
 ]);
 
@@ -165,6 +169,11 @@ export const applications = pgTable("application", {
 	bitbucketOwner: text("bitbucketOwner"),
 	bitbucketBranch: text("bitbucketBranch"),
 	bitbucketBuildPath: text("bitbucketBuildPath").default("/"),
+	// Azure DevOps
+	azureDevopsProject: text("azureDevopsProject"),
+	azureDevopsRepository: text("azureDevopsRepository"),
+	azureDevopsBranch: text("azureDevopsBranch"),
+	azureDevopsBuildPath: text("azureDevopsBuildPath").default("/"),
 	// Docker
 	username: text("username"),
 	password: text("password"),
@@ -197,6 +206,7 @@ export const applications = pgTable("application", {
 	networkSwarm: json("networkSwarm").$type<NetworkSwarm[]>(),
 	stopGracePeriodSwarm: bigint("stopGracePeriodSwarm", { mode: "number" }),
 	endpointSpecSwarm: json("endpointSpecSwarm").$type<EndpointSpecSwarm>(),
+	logDriverSwarm: json("logDriverSwarm").$type<LogDriverSwarm>(),
 	ulimitsSwarm: json("ulimitsSwarm").$type<UlimitsSwarm>(),
 	//
 	replicas: integer("replicas").default(1).notNull(),
@@ -224,6 +234,7 @@ export const applications = pgTable("application", {
 	environmentId: text("environmentId")
 		.notNull()
 		.references(() => environments.environmentId, { onDelete: "cascade" }),
+	assignedTo: text("assignedTo"),
 	githubId: text("githubId").references(() => github.githubId, {
 		onDelete: "set null",
 	}),
@@ -236,6 +247,10 @@ export const applications = pgTable("application", {
 	bitbucketId: text("bitbucketId").references(() => bitbucket.bitbucketId, {
 		onDelete: "set null",
 	}),
+	azureDevopsId: text("azureDevopsId").references(
+		() => azureDevops.azureDevopsId,
+		{ onDelete: "set null" },
+	),
 	serverId: text("serverId").references(() => server.serverId, {
 		onDelete: "cascade",
 	}),
@@ -291,6 +306,10 @@ export const applicationsRelations = relations(
 		bitbucket: one(bitbucket, {
 			fields: [applications.bitbucketId],
 			references: [bitbucket.bitbucketId],
+		}),
+		azureDevops: one(azureDevops, {
+			fields: [applications.azureDevopsId],
+			references: [azureDevops.azureDevopsId],
 		}),
 		server: one(server, {
 			fields: [applications.serverId],
@@ -357,12 +376,22 @@ const createSchema = createInsertSchema(applications, {
 	gitlabBuildPath: buildPath.nullable().optional(),
 	giteaBuildPath: buildPath.nullable().optional(),
 	bitbucketBuildPath: buildPath.nullable().optional(),
+	azureDevopsBuildPath: buildPath.nullable().optional(),
 	dockerContextPath: buildPath.nullable().optional(),
 	dropBuildPath: buildPath.nullable().optional(),
 	dockerBuildStage: buildToken.nullable().optional(),
 	environmentId: z.string(),
 	sourceType: z
-		.enum(["github", "docker", "git", "gitlab", "bitbucket", "gitea", "drop"])
+		.enum([
+			"github",
+			"docker",
+			"git",
+			"gitlab",
+			"bitbucket",
+			"gitea",
+			"azure-devops",
+			"drop",
+		])
 		.optional(),
 	triggerType: z.enum(["push", "tag"]).optional(),
 	applicationStatus: z.enum(["idle", "running", "done", "error"]),
@@ -405,6 +434,7 @@ const createSchema = createInsertSchema(applications, {
 	cleanCache: z.boolean().optional(),
 	stopGracePeriodSwarm: z.number().nullable(),
 	endpointSpecSwarm: EndpointSpecSwarmSchema.nullable(),
+	logDriverSwarm: LogDriverSwarmSchema.nullable(),
 	ulimitsSwarm: UlimitsSwarmSchema.nullable(),
 	enableSubmodules: z.boolean().optional(),
 	icon: z
@@ -527,6 +557,18 @@ export const apiSaveGiteaProvider = createSchema
 	.extend({ giteaBranch: branchField })
 	.merge(createSchema.pick({ enableSubmodules: true, watchPaths: true }));
 
+export const apiSaveAzureDevopsProvider = createSchema
+	.pick({
+		applicationId: true,
+		azureDevopsBuildPath: true,
+		azureDevopsProject: true,
+		azureDevopsRepository: true,
+		azureDevopsId: true,
+	})
+	.required()
+	.extend({ azureDevopsBranch: branchField })
+	.merge(createSchema.pick({ enableSubmodules: true }));
+
 export const apiSaveDockerProvider = createSchema
 	.pick({
 		dockerImage: true,
@@ -564,11 +606,6 @@ export const apiSaveEnvironmentVariables = createSchema
 	})
 	.required();
 
-export const apiFindMonitoringStats = z.object({
-	appName: z.string().min(1),
-	serviceId: z.string().optional(),
-});
-
 export const apiUpdateApplication = createSchema
 	.partial()
 	.extend({
@@ -577,6 +614,7 @@ export const apiUpdateApplication = createSchema
 	.omit({
 		serverId: true,
 		environmentId: true,
+		assignedTo: true,
 		previewForwardAuthEnabled: true,
 		ssoAllowedEmails: true,
 		ssoAllowedGroups: true,

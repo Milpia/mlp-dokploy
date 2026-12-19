@@ -195,6 +195,11 @@ export const READ_ONLY_POLICY: Readonly<Record<string, ReadOnlyRule>> = {
 	"gitlab.*": UNBOUND,
 	"gitea.*": UNBOUND,
 	"bitbucket.*": UNBOUND,
+	// Upstream v0.31.13: another git provider, shared like the others.
+	"azureDevops.*": UNBOUND,
+	// Upstream v0.31.13, under /proprietary: classified by name only. It buys
+	// and changes servers, which every environment on them depends on.
+	"cloudServer.*": UNBOUND,
 
 	"user.*": OUTSIDE,
 	"notification.*": OUTSIDE,
