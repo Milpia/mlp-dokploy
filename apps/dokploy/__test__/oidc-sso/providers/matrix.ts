@@ -37,9 +37,7 @@ const cell = (scenario: ScenarioId, outcome: ScenarioOutcome) => {
 	if (outcome === "passed") return "pass";
 	if (outcome === "failed") return "**fail**";
 	if (outcome === "pending") return "pending";
-	return scenario === "sign-out"
-		? "pass (no sign-out at the provider)"
-		: "n/a";
+	return scenario === "sign-out" ? "pass (no sign-out at the provider)" : "n/a";
 };
 
 /** `## <Provider>` sections of limitations.md, keyed by provider. */

@@ -58,6 +58,7 @@ vi.mock("@/server/wss/authorize", () => ({
 	canReadDeploymentLogOverWss: vi.fn(async () => true),
 }));
 vi.mock("@dokploy/server", () => ({
+	isAuditStreamEnabled: () => false,
 	IS_CLOUD: false,
 	validateRequest: mockValidateRequest,
 	findServerById: mockFindServerById,

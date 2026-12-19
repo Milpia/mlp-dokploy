@@ -1,6 +1,6 @@
 {
-  "id": "4d081ce5-905d-4198-96c6-c150c7fd4e70",
-  "prevId": "1e9d6472-9745-4e9f-b319-28209966d667",
+  "id": "201919e5-9541-47f2-9a72-98a456d41ce4",
+  "prevId": "c6449541-2c96-4e3c-b2af-bdc73db58b3e",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -1637,6 +1637,12 @@
           "primaryKey": false,
           "notNull": false
         },
+        "logDriverSwarm": {
+          "name": "logDriverSwarm",
+          "type": "json",
+          "primaryKey": false,
+          "notNull": false
+        },
         "ulimitsSwarm": {
           "name": "ulimitsSwarm",
           "type": "json",
@@ -1722,6 +1728,12 @@
           "type": "text",
           "primaryKey": false,
           "notNull": true
+        },
+        "assignedTo": {
+          "name": "assignedTo",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
         },
         "githubId": {
           "name": "githubId",
@@ -2331,7 +2343,7 @@
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
+          "onDelete": "set null",
           "onUpdate": "no action"
         }
       },
@@ -2510,6 +2522,187 @@
           ]
         }
       },
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.cloud_server": {
+      "name": "cloud_server",
+      "schema": "",
+      "columns": {
+        "cloudServerId": {
+          "name": "cloudServerId",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "organizationId": {
+          "name": "organizationId",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "serverId": {
+          "name": "serverId",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "plan": {
+          "name": "plan",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "status": {
+          "name": "status",
+          "type": "cloudServerStatus",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "providerVmId": {
+          "name": "providerVmId",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "providerVpcId": {
+          "name": "providerVpcId",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "providerFirewallId": {
+          "name": "providerFirewallId",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "zone": {
+          "name": "zone",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "sshKeyId": {
+          "name": "sshKeyId",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "ipAddress": {
+          "name": "ipAddress",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "hostname": {
+          "name": "hostname",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "stripeSubscriptionId": {
+          "name": "stripeSubscriptionId",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "stripeCheckoutSessionId": {
+          "name": "stripeCheckoutSessionId",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "suspendedAt": {
+          "name": "suspendedAt",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "paymentReminderAt": {
+          "name": "paymentReminderAt",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "bandwidthBytes": {
+          "name": "bandwidthBytes",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "bandwidthMeasuredAt": {
+          "name": "bandwidthMeasuredAt",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "errorMessage": {
+          "name": "errorMessage",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "createdAt": {
+          "name": "createdAt",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "updatedAt": {
+          "name": "updatedAt",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "cloud_server_organizationId_organization_id_fk": {
+          "name": "cloud_server_organizationId_organization_id_fk",
+          "tableFrom": "cloud_server",
+          "tableTo": "organization",
+          "columnsFrom": [
+            "organizationId"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "cloud_server_serverId_server_serverId_fk": {
+          "name": "cloud_server_serverId_server_serverId_fk",
+          "tableFrom": "cloud_server",
+          "tableTo": "server",
+          "columnsFrom": [
+            "serverId"
+          ],
+          "columnsTo": [
+            "serverId"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        },
+        "cloud_server_sshKeyId_ssh-key_sshKeyId_fk": {
+          "name": "cloud_server_sshKeyId_ssh-key_sshKeyId_fk",
+          "tableFrom": "cloud_server",
+          "tableTo": "ssh-key",
+          "columnsFrom": [
+            "sshKeyId"
+          ],
+          "columnsTo": [
+            "sshKeyId"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {},
       "isRLSEnabled": false
@@ -2781,6 +2974,12 @@
           "type": "text",
           "primaryKey": false,
           "notNull": true
+        },
+        "assignedTo": {
+          "name": "assignedTo",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
         },
         "createdAt": {
           "name": "createdAt",
@@ -3244,6 +3443,19 @@
           "primaryKey": false,
           "notNull": false
         },
+        "encryptionEnabled": {
+          "name": "encryptionEnabled",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "encryptionKey": {
+          "name": "encryptionKey",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
         "organizationId": {
           "name": "organizationId",
           "type": "text",
@@ -3591,6 +3803,12 @@
           "type": "text",
           "primaryKey": false,
           "notNull": true
+        },
+        "assignedTo": {
+          "name": "assignedTo",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
         },
         "isDefault": {
           "name": "isDefault",
@@ -4284,6 +4502,12 @@
           "primaryKey": false,
           "notNull": false
         },
+        "logDriverSwarm": {
+          "name": "logDriverSwarm",
+          "type": "json",
+          "primaryKey": false,
+          "notNull": false
+        },
         "replicas": {
           "name": "replicas",
           "type": "integer",
@@ -4316,6 +4540,12 @@
           "type": "text",
           "primaryKey": false,
           "notNull": true
+        },
+        "assignedTo": {
+          "name": "assignedTo",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
         },
         "serverId": {
           "name": "serverId",
@@ -4547,6 +4777,12 @@
           "primaryKey": false,
           "notNull": false
         },
+        "logDriverSwarm": {
+          "name": "logDriverSwarm",
+          "type": "json",
+          "primaryKey": false,
+          "notNull": false
+        },
         "ulimitsSwarm": {
           "name": "ulimitsSwarm",
           "type": "json",
@@ -4571,6 +4807,12 @@
           "type": "text",
           "primaryKey": false,
           "notNull": true
+        },
+        "assignedTo": {
+          "name": "assignedTo",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
         },
         "serverId": {
           "name": "serverId",
@@ -4805,6 +5047,12 @@
           "primaryKey": false,
           "notNull": false
         },
+        "logDriverSwarm": {
+          "name": "logDriverSwarm",
+          "type": "json",
+          "primaryKey": false,
+          "notNull": false
+        },
         "ulimitsSwarm": {
           "name": "ulimitsSwarm",
           "type": "json",
@@ -4829,6 +5077,12 @@
           "type": "text",
           "primaryKey": false,
           "notNull": true
+        },
+        "assignedTo": {
+          "name": "assignedTo",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
         },
         "serverId": {
           "name": "serverId",
@@ -5298,6 +5552,12 @@
           "primaryKey": false,
           "notNull": false
         },
+        "logDriverSwarm": {
+          "name": "logDriverSwarm",
+          "type": "json",
+          "primaryKey": false,
+          "notNull": false
+        },
         "ulimitsSwarm": {
           "name": "ulimitsSwarm",
           "type": "json",
@@ -5322,6 +5582,12 @@
           "type": "text",
           "primaryKey": false,
           "notNull": true
+        },
+        "assignedTo": {
+          "name": "assignedTo",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
         },
         "serverId": {
           "name": "serverId",
@@ -6655,6 +6921,12 @@
           "primaryKey": false,
           "notNull": false
         },
+        "logDriverSwarm": {
+          "name": "logDriverSwarm",
+          "type": "json",
+          "primaryKey": false,
+          "notNull": false
+        },
         "ulimitsSwarm": {
           "name": "ulimitsSwarm",
           "type": "json",
@@ -6679,6 +6951,12 @@
           "type": "text",
           "primaryKey": false,
           "notNull": true
+        },
+        "assignedTo": {
+          "name": "assignedTo",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
         },
         "serverId": {
           "name": "serverId",
@@ -6912,6 +7190,12 @@
           "primaryKey": false,
           "notNull": true,
           "default": "''"
+        },
+        "assignedTo": {
+          "name": "assignedTo",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
         }
       },
       "indexes": {},
@@ -7174,6 +7458,12 @@
           "primaryKey": false,
           "notNull": false
         },
+        "logDriverSwarm": {
+          "name": "logDriverSwarm",
+          "type": "json",
+          "primaryKey": false,
+          "notNull": false
+        },
         "ulimitsSwarm": {
           "name": "ulimitsSwarm",
           "type": "json",
@@ -7192,6 +7482,12 @@
           "type": "text",
           "primaryKey": false,
           "notNull": true
+        },
+        "assignedTo": {
+          "name": "assignedTo",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
         },
         "serverId": {
           "name": "serverId",
@@ -9373,385 +9669,6 @@
       "policies": {},
       "checkConstraints": {},
       "isRLSEnabled": false
-    },
-    "public.oidc_sso_auth_event": {
-      "name": "oidc_sso_auth_event",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "text",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "type": {
-          "name": "type",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "outcome": {
-          "name": "outcome",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "reason": {
-          "name": "reason",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "email": {
-          "name": "email",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "user_id": {
-          "name": "user_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "ip": {
-          "name": "ip",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "correlation_id": {
-          "name": "correlation_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "emergency_origin": {
-          "name": "emergency_origin",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": false
-        },
-        "action": {
-          "name": "action",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "target_user_id": {
-          "name": "target_user_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "resource_id": {
-          "name": "resource_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {
-        "oidcSsoAuthEvent_createdAt_idx": {
-          "name": "oidcSsoAuthEvent_createdAt_idx",
-          "columns": [
-            {
-              "expression": "created_at",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {},
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "public.oidc_sso_config": {
-      "name": "oidc_sso_config",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "text",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "mode": {
-          "name": "mode",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'disabled'"
-        },
-        "issuer_url": {
-          "name": "issuer_url",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "client_id": {
-          "name": "client_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "client_secret": {
-          "name": "client_secret",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "access_group": {
-          "name": "access_group",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "admin_group": {
-          "name": "admin_group",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "user_management_group": {
-          "name": "user_management_group",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "group_profiles": {
-          "name": "group_profiles",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "groups_claim": {
-          "name": "groups_claim",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'groups'"
-        },
-        "extra_scopes": {
-          "name": "extra_scopes",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "''"
-        },
-        "button_label": {
-          "name": "button_label",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'Sign in with SSO'"
-        },
-        "allow_insecure_http": {
-          "name": "allow_insecure_http",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": false
-        },
-        "verified_issuer": {
-          "name": "verified_issuer",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "verified_at": {
-          "name": "verified_at",
-          "type": "timestamp",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "timestamp",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {},
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "public.oidc_sso_login_state": {
-      "name": "oidc_sso_login_state",
-      "schema": "",
-      "columns": {
-        "user_id": {
-          "name": "user_id",
-          "type": "text",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "groups": {
-          "name": "groups",
-          "type": "text[]",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "last_sso_login_at": {
-          "name": "last_sso_login_at",
-          "type": "timestamp",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "timestamp",
-          "primaryKey": false,
-          "notNull": true
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "oidc_sso_login_state_user_id_user_id_fk": {
-          "name": "oidc_sso_login_state_user_id_user_id_fk",
-          "tableFrom": "oidc_sso_login_state",
-          "tableTo": "user",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "public.oidc_sso_member_profile": {
-      "name": "oidc_sso_member_profile",
-      "schema": "",
-      "columns": {
-        "user_id": {
-          "name": "user_id",
-          "type": "text",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "organization_id": {
-          "name": "organization_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "groups": {
-          "name": "groups",
-          "type": "text[]",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "applied_at": {
-          "name": "applied_at",
-          "type": "timestamp",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "expired_at": {
-          "name": "expired_at",
-          "type": "timestamp",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "read_only_environment_ids": {
-          "name": "read_only_environment_ids",
-          "type": "text[]",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "ARRAY[]::text[]"
-        },
-        "read_only_service_ids": {
-          "name": "read_only_service_ids",
-          "type": "text[]",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "ARRAY[]::text[]"
-        },
-        "read_only_project_ids": {
-          "name": "read_only_project_ids",
-          "type": "text[]",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "ARRAY[]::text[]"
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "timestamp",
-          "primaryKey": false,
-          "notNull": true
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "oidc_sso_member_profile_user_id_user_id_fk": {
-          "name": "oidc_sso_member_profile_user_id_user_id_fk",
-          "tableFrom": "oidc_sso_member_profile",
-          "tableTo": "user",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "oidc_sso_member_profile_organization_id_organization_id_fk": {
-          "name": "oidc_sso_member_profile_organization_id_organization_id_fk",
-          "tableFrom": "oidc_sso_member_profile",
-          "tableTo": "organization",
-          "columnsFrom": [
-            "organization_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
     }
   },
   "enums": {
@@ -9798,6 +9715,19 @@
         "mongo",
         "web-server",
         "libsql"
+      ]
+    },
+    "public.cloudServerStatus": {
+      "name": "cloudServerStatus",
+      "schema": "public",
+      "values": [
+        "provisioning",
+        "configuring",
+        "ready",
+        "upgrading",
+        "error",
+        "suspended",
+        "terminating"
       ]
     },
     "public.composeType": {

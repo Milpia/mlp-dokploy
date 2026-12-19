@@ -16,6 +16,7 @@ const REVIEWED_NOT_USER_MANAGEMENT = new Set<string>([
 	"user.toggleTemplateBookmark", // the caller's own bookmarks
 	"user.requestAccountDeletionCode", // Dokploy Cloud only: self-hosted rejects it
 	"user.deleteAccount", // Dokploy Cloud only: the caller's own account
+	"organization.updateSignInRequirement", // owner only, an organization-wide sign-in rule; no member's role or permissions change
 	"user.deleteAccountByEmail", // Dokploy Cloud only: root admins, self-hosted rejects it
 	"organization.create", // a new organization owned by the caller
 	"organization.update", // owner-only upstream
