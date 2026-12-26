@@ -29,6 +29,16 @@ La infraestructura que lo despliega vive en `Milpia/mlp-infrastructure`, y la CL
 4. Antes de hacer push a una rama que ya tiene PR, comprueba su estado con `gh pr view` (el owner mergea rápido).
 5. La gobernanza, el tooling y la documentación van en un PR separado del código desplegable.
 
+### Relación con el gitflow común y versiones
+
+El [gitflow común de Milpia](https://github.com/Milpia/mlp-frontend/blob/develop/docs/gitflow.md) (repositorio privado) deja este fork fuera del flujo con `develop`, porque sigue a su origen. Aquí se aplica lo siguiente:
+
+- `canary` es la única rama permanente de Milpia. No hay `develop` ni ramas `release/`: todo entra por ramas cortas con PR a `canary`.
+- Cada versión propia lleva un tag anotado `vX.Y.Z-milpia.N`: `vX.Y.Z` es la versión de upstream en la que se basa y `N` empieza en 1 y sube con cada versión de Milpia sobre esa misma base.
+- El tag se pone **después** de comprobar producción, sobre el commit de `canary` cuya imagen se desplegó, y con el visto bueno del owner. Un tag publicado no se mueve ni se reutiliza.
+- El tag identifica la versión, pero no publica ni despliega nada. La imagen la publica `milpia-image.yml` en cada push a `canary`, y producción cambia solo por PR en `Milpia/mlp-infrastructure`, que fija la imagen por SHA y digest.
+- Primer tag propuesto, aún sin crear: `v0.31.13-milpia.1` sobre `263402aa2`.
+
 ### Formato del PR
 
 - **Título**: Conventional Commits (`feat(oidc-sso): ...`, `docs(001): ...`), **sin** la clave de Jira.
