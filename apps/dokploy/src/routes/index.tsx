@@ -184,6 +184,10 @@ function Home() {
 							: "We couldn't complete sign-in. Please try again or contact your administrator.",
 		);
 
+		// In SSO-only, a login page without an error goes straight back to the
+		// provider, so clearing it here would loop (FR-016).
+		if (sso.mode === "sso-only") return;
+
 		navigate({
 			search: (prev) => ({ ...prev, error: undefined, ref: undefined }),
 			replace: true,
