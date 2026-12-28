@@ -14,8 +14,8 @@ La infraestructura que lo despliega vive en `Milpia/mlp-infrastructure`, y la CL
 
 ## Stack
 
-- Monorepo **pnpm** (`apps/*`, `packages/*`), **TypeScript**, **Node.js 24.4** (`.nvmrc`).
-- `apps/dokploy`: **Next.js** (pages router, servidor propio) con **tRPC**.
+- Monorepo **pnpm** (`apps/*`, `packages/*`), **TypeScript**, **Node.js 26.15** (`.nvmrc`).
+- `apps/dokploy`: **TanStack Start** (Vite, servidor propio) con **tRPC**.
 - `packages/server`: lógica de servidor, **Drizzle ORM** (PostgreSQL) y **better-auth**.
 - Pruebas con **Vitest** (`apps/dokploy/__test__`), lint y formato con **Biome**.
 - Verificación contra proveedores OIDC reales (spec 004): `pnpm --filter=./apps/dokploy run e2e:oidc <proveedor|all>` levanta el proveedor en Docker, ejecuta la batería común con Chromium (`playwright-core`) y escribe `specs/004-oidc-provider-compatibility/results/`. `e2e:oidc:matrix` regenera la matriz. Okta y Auth0 solo corren con las variables de sus tenants de prueba; nunca contra entornos de Milpia.
@@ -46,7 +46,7 @@ El [gitflow común de Milpia](https://github.com/Milpia/mlp-frontend/blob/develo
 
 ### Checklist del PR que trae una versión de upstream
 
-- [ ] **Orden y numeración de migraciones.** El fork se basa en un tag publicado de upstream, y las migraciones de Milpia van justo detrás de su última (hoy, de `0219_chief_goliath` a `0222_medical_red_shift`, detrás de la `0218` de upstream `v0.31.13`: 223 migraciones en total. En la sincronización con `v0.31.4` se movieron desde `0196`–`0199` y se subió el `when` de `0196_worthless_ravenous`, que era anterior a la última de Milpia aplicada en prod; en la de `v0.31.6` se movieron desde `0203`–`0206`, y en la de `v0.31.13` desde `0209`–`0212`; en ninguna de las dos necesitó upstream cambiar su `when`). Cada versión nueva de upstream traerá sus propias migraciones con esos mismos números. En el PR de sincronización:
+- [ ] **Orden y numeración de migraciones.** El fork se basa en un tag publicado de upstream, y las migraciones de Milpia van justo detrás de su última (hoy, de `0229_chief_goliath` a `0232_medical_red_shift`, detrás de la `0228` de upstream `v0.32.1`: 233 migraciones en total. En la sincronización con `v0.31.4` se movieron desde `0196`–`0199` y se subió el `when` de `0196_worthless_ravenous`, que era anterior a la última de Milpia aplicada en prod; en la de `v0.31.6` se movieron desde `0203`–`0206`, en la de `v0.31.13` desde `0209`–`0212`, y en la de `v0.32.1` desde `0219`–`0222`; en ninguna de las tres necesitó upstream cambiar su `when`). Cada versión nueva de upstream traerá sus propias migraciones con esos mismos números. En el PR de sincronización:
   1. Las de upstream conservan su número y su posición. Las de Milpia se mueven detrás: se renombran el `.sql` y el snapshot al número siguiente, y se actualiza su entrada en `apps/dokploy/drizzle/meta/_journal.json`.
   2. El SQL de una migración de Milpia que ya se haya aplicado en algún entorno **no cambia de contenido**. Se hace idempotente (`CREATE TABLE IF NOT EXISTS`, `ADD COLUMN IF NOT EXISTS`, `CREATE INDEX IF NOT EXISTS`), porque al moverla se ejecutará de nuevo.
   3. Drizzle aplica solo las migraciones cuya fecha (`when`) es posterior a la última aplicada, y salta las demás **en silencio**. Toda migración nueva de upstream tiene que tener un `when` posterior al de la última migración de Milpia aplicada en prod. Si no lo tiene, se sube su `when` en el journal, manteniendo el orden, y se anota en el PR.

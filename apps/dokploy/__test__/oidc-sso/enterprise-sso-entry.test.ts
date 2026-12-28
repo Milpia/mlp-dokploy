@@ -2,9 +2,9 @@ import { describe, expect, it } from "vitest";
 import { withoutEnterpriseSsoEntry } from "@/components/dashboard/settings/oidc-sso/enterprise-sso-entry";
 
 const settings = [
-	{ title: "License", url: "/dashboard/settings/license" },
-	{ title: "SSO", url: "/dashboard/settings/sso" },
-	{ title: "OIDC SSO", url: "/dashboard/settings/oidc-sso" },
+	{ title: "License", key: "license" },
+	{ title: "SSO", key: "sso" },
+	{ title: "OIDC SSO", key: "oidc-sso" },
 ];
 const titles = (items: { title: string }[]) => items.map((item) => item.title);
 

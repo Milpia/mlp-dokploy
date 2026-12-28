@@ -1,3 +1,4 @@
+import { API_KEY_READ_ONLY_ROLE } from "@dokploy/server/lib/access-control";
 import type { ReadOnlySets } from "@dokploy/server/oidc-sso/member-profile/cache";
 import {
 	type ReadOnlyGuardDeps,
@@ -85,6 +86,21 @@ describe("readOnlyGuard (spec 006, FR-003, FR-005, FR-009, FR-011, NFR-SEC-001)"
 		const d = deps({ getScope: vi.fn(async () => sets()) });
 		const { next } = await call(d);
 		expect(next).toHaveBeenCalled();
+	});
+
+	it("FR-004: a member's read-only API key gets the same masking as the member", async () => {
+		const d = deps();
+		const { result } = await call(d, {
+			path: "application.one",
+			type: "query",
+			user: { id: "dev-1", role: API_KEY_READ_ONLY_ROLE },
+			next: vi.fn(async () => ({
+				ok: true,
+				data: { applicationId: "app-prod", env: "TOKEN=secret" },
+			})),
+		});
+		expect(JSON.stringify(result)).not.toContain("secret");
+		expect(JSON.stringify(result)).toContain(REDACTED_VALUE);
 	});
 
 	it("4. FR-003: a mutation on a read-only service is refused and recorded", async () => {

@@ -9,6 +9,7 @@ import {
 import { redact } from "@dokploy/server/oidc-sso/read-only/redact";
 import { READ_ONLY_DENIED_MESSAGE } from "@dokploy/server/oidc-sso/types";
 import { TRPCError } from "@trpc/server";
+import { guardedUser } from "./guarded-user";
 
 interface GuardOptions<TResult> {
 	ctx: { user?: { id: string; role?: string | null } | null };
@@ -49,8 +50,9 @@ export const createReadOnlyGuard =
 		getRawInput,
 		next,
 	}: GuardOptions<TResult>): Promise<TResult> => {
-		if (ctx.user?.role !== "member") return next();
-		const call = { user: ctx.user, path, type, getRawInput };
+		const user = guardedUser(ctx.user);
+		if (user?.role !== "member") return next();
+		const call = { user, path, type, getRawInput };
 		const deps = resolveDeps();
 		let verdict: ReadOnlyVerdict;
 		try {

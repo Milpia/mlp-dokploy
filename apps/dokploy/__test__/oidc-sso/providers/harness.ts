@@ -237,7 +237,7 @@ export const createHarness = async (
 		): Promise<SignInResult> {
 			const current = await newPage();
 			await current.goto(
-				`${DOKPLOY_BASE}/api/auth/oidc/sign-in?returnTo=${encodeURIComponent("/dashboard/projects")}`,
+				`${DOKPLOY_BASE}/api/auth/oidc/sign-in?returnTo=${encodeURIComponent("/projects")}`,
 			);
 			if (!current.url().startsWith(DOKPLOY_BASE)) await login(current, user);
 			await current.waitForURL(isDokployPage, { timeout: 60_000 });

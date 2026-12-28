@@ -152,6 +152,14 @@ beforeAll(async () => {
 			composeId: COMPOSE,
 		},
 		{
+			scheduleId: "schedule-pg",
+			name: "s3",
+			cronExpression: "* * * * *",
+			command: "echo",
+			scheduleType: "postgres",
+			postgresId: PG,
+		},
+		{
 			scheduleId: "schedule-server",
 			name: "s2",
 			cronExpression: "* * * * *",
@@ -236,6 +244,7 @@ describe("drizzleSubResourceOwner (spec 006, FR-003, FR-005, research R5)", () =
 		["redirect", "redirect-1", APP],
 		["security", "security-1", APP],
 		["backup", "backup-pg", PG],
+		["schedule", "schedule-pg", PG],
 		["volumeBackup", "vb-app", APP],
 		["schedule", "schedule-compose", COMPOSE],
 		["deployment", "deploy-compose", COMPOSE],

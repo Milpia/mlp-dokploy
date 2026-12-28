@@ -1,3 +1,4 @@
+import { API_KEY_READ_ONLY_ROLE } from "@dokploy/server/lib/access-control";
 import { describe, expect, it, vi } from "vitest";
 import { createMemberProfileGuard } from "@/server/api/middlewares/member-profile";
 
@@ -34,6 +35,17 @@ describe("memberProfileGuard (spec 005, contracts/trpc-and-guard.md)", () => {
 			code: "FORBIDDEN",
 			message: "Your access expired. Sign in with SSO again.",
 		});
+		expect(next).not.toHaveBeenCalled();
+	});
+
+	it("NFR-SEC-001: a member's read-only API key expires with the member's profile", async () => {
+		const next = vi.fn(async () => "ok");
+		await expect(
+			guard({
+				ctx: { user: { id: "broken", role: API_KEY_READ_ONLY_ROLE } },
+				next,
+			}),
+		).rejects.toMatchObject({ code: "FORBIDDEN" });
 		expect(next).not.toHaveBeenCalled();
 	});
 });

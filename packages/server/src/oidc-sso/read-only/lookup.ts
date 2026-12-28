@@ -105,7 +105,7 @@ export const drizzleSubResourceOwner: SubResourceOwner = {
 					await db.query.schedules.findFirst({
 						where: eq(schedules.scheduleId, id),
 					}),
-					["applicationId", "composeId"],
+					SERVICE_COLUMNS,
 				);
 			case "previewDeployment":
 				return first(

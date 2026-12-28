@@ -6,6 +6,7 @@ import {
 	type MemberProfileExpiryDeps,
 } from "@dokploy/server/oidc-sso/member-profile/expiry";
 import { TRPCError } from "@trpc/server";
+import { guardedUser } from "./guarded-user";
 
 interface GuardOptions<TResult> {
 	ctx: { user?: { id: string; role?: string | null } | null };
@@ -23,9 +24,10 @@ export const createMemberProfileGuard =
 			defaultMemberProfileExpiryDeps(getOidcSsoServices()),
 	) =>
 	async <TResult>({ ctx, next }: GuardOptions<TResult>): Promise<TResult> => {
-		if (ctx.user?.role !== "member") return next();
+		const user = guardedUser(ctx.user);
+		if (user?.role !== "member") return next();
 		const result = await checkMemberProfileExpiry(
-			{ id: ctx.user.id, role: ctx.user.role },
+			{ id: user.id, role: user.role },
 			resolveDeps(),
 		);
 		if (!result.ok) {

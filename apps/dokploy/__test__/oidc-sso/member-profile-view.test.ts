@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+	isReadableSection,
 	isReadOnlyService,
 	overwriteNotice,
 	profileBadgeLabel,
@@ -52,5 +53,14 @@ describe("read-only indicator (spec 006, FR-010, US4-1)", () => {
 		expect(isReadOnlyService({ ...status, expired: true }, "app-prod")).toBe(
 			false,
 		);
+	});
+
+	it("disables every service section that is not known to only read", () => {
+		for (const id of ["deployments", "logs", "monitoring", "containers"]) {
+			expect(isReadableSection(id)).toBe(true);
+		}
+		for (const id of ["general", "environment", "backups", "danger", "new"]) {
+			expect(isReadableSection(id)).toBe(false);
+		}
 	});
 });

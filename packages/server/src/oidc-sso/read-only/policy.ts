@@ -134,11 +134,17 @@ export const READ_ONLY_POLICY: Readonly<Record<string, ReadOnlyRule>> = {
 	"security.create": service("applicationId"),
 
 	"schedule.*": lookup("schedule", "scheduleId"),
-	"schedule.create": service("applicationId", "composeId"),
+	"schedule.create": service(
+		"applicationId",
+		"composeId",
+		...DATABASE_KEYS,
+		"redisId",
+	),
 
 	"deployment.*": lookup("deployment", "deploymentId"),
 	"rollback.*": lookup("rollback", "rollbackId"),
 	"previewDeployment.*": lookup("previewDeployment", "previewDeploymentId"),
+	"previewDeployment.create": service("applicationId"),
 
 	"patch.*": lookup("patch", "patchId"),
 	"patch.create": service("applicationId", "composeId"),
@@ -178,6 +184,7 @@ export const READ_ONLY_POLICY: Readonly<Record<string, ReadOnlyRule>> = {
 	"cluster.*": UNBOUND,
 	"server.*": UNBOUND,
 	"serverSecurity.*": UNBOUND,
+	"resourceLimitProfile.*": UNBOUND,
 	"telemetryProvider.*": UNBOUND,
 	"sandbox.*": UNBOUND,
 	// Upstream v0.31.5: changes who owns the instance, so a read-only scope
@@ -201,6 +208,8 @@ export const READ_ONLY_POLICY: Readonly<Record<string, ReadOnlyRule>> = {
 	// and changes servers, which every environment on them depends on.
 	"cloudServer.*": UNBOUND,
 
+	"mcp.*": OUTSIDE,
+	"mcp.updateSettings": UNBOUND,
 	"user.*": OUTSIDE,
 	"notification.*": OUTSIDE,
 	"oidcSso.*": OUTSIDE,
