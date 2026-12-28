@@ -44,6 +44,7 @@ import {
 import { Input } from "~/components/ui/input";
 import { Label } from "~/components/ui/label";
 import { authClient } from "~/lib/auth-client";
+import { parseLoginSearch } from "~/lib/login-search";
 import { getMcpResumeUrl } from "~/lib/mcp-oauth";
 import { SSO_ERROR_MESSAGES, ssoSignInUrl } from "~/lib/oidc-sso";
 import { cn } from "~/lib/utils";
@@ -64,27 +65,8 @@ type LoginForm = z.infer<typeof LoginSchema>;
 const isSsoError = (value: string): value is LoginErrorCode =>
 	(LOGIN_ERROR_CODES as readonly string[]).includes(value);
 
-type LoginSearch = {
-	error?: string;
-	ref?: string;
-	returnTo?: string;
-	emergency?: string;
-	signed_out?: string;
-	mcp?: string;
-};
-
-const optionalString = (value: unknown) =>
-	typeof value === "string" ? value : undefined;
-
 export const Route = createFileRoute("/")({
-	validateSearch: (search: Record<string, unknown>): LoginSearch => ({
-		error: optionalString(search.error),
-		ref: optionalString(search.ref),
-		returnTo: optionalString(search.returnTo),
-		emergency: optionalString(search.emergency),
-		signed_out: optionalString(search.signed_out),
-		mcp: optionalString(search.mcp),
-	}),
+	validateSearch: parseLoginSearch,
 	beforeLoad: async ({ context, search }) => {
 		const isCloud = await context.trpc.settings.isCloud.fetch();
 		if (!isCloud && !(await context.trpc.settings.isAdminPresent.fetch())) {
@@ -99,7 +81,7 @@ export const Route = createFileRoute("/")({
 			.fetch()
 			.catch(() => ({ mode: "disabled" as const, buttonLabel: "" }));
 		const returnTo = search.returnTo ? sanitizeReturnTo(search.returnTo) : null;
-		const emergency = search.emergency === "1";
+		const emergency = search.emergency === 1;
 
 		// SSO-only skips the local form entirely (FR-004), except to show a login
 		// error (FR-016, no redirect loop), after signing out from a provider
@@ -108,7 +90,7 @@ export const Route = createFileRoute("/")({
 			sso.mode === "sso-only" &&
 			!emergency &&
 			!search.error &&
-			search.signed_out !== "1"
+			search.signed_out !== 1
 		) {
 			throw redirect({
 				href: ssoSignInUrl(returnTo ?? undefined),
@@ -120,7 +102,7 @@ export const Route = createFileRoute("/")({
 			sso: { mode: sso.mode, buttonLabel: sso.buttonLabel },
 			returnTo,
 			emergency,
-			signedOut: search.signed_out === "1",
+			signedOut: search.signed_out === 1,
 		};
 	},
 	loader: async ({ context }) => {
