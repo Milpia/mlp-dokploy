@@ -1,15 +1,20 @@
 import { getOidcSsoServices } from "@dokploy/server/oidc-sso";
+import { narrowApiKeyToCurrentScope } from "@dokploy/server/oidc-sso/member-profile/api-key";
 import {
 	checkMemberProfileExpiry,
 	defaultMemberProfileExpiryDeps,
 	MEMBER_PROFILE_EXPIRED_MESSAGE,
 	type MemberProfileExpiryDeps,
 } from "@dokploy/server/oidc-sso/member-profile/expiry";
+import type { RestrictedApiKey } from "@dokploy/server/services/api-key-access";
 import { TRPCError } from "@trpc/server";
 import { guardedUser } from "./guarded-user";
 
 interface GuardOptions<TResult> {
-	ctx: { user?: { id: string; role?: string | null } | null };
+	ctx: {
+		user?: { id: string; role?: string | null } | null;
+		session?: { restrictedApiKey?: RestrictedApiKey } | null;
+	};
 	next: () => Promise<TResult>;
 }
 
@@ -35,6 +40,10 @@ export const createMemberProfileGuard =
 				code: "FORBIDDEN",
 				message: MEMBER_PROFILE_EXPIRED_MESSAGE,
 			});
+		}
+		const apiKey = ctx.session?.restrictedApiKey;
+		if (apiKey && result.outcome !== "valid") {
+			await narrowApiKeyToCurrentScope(apiKey);
 		}
 		return next();
 	};
