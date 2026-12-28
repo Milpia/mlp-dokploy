@@ -1,5 +1,5 @@
 {
-  "id": "342d9aff-e74d-44ea-b345-9dfc91f14878",
+  "id": "42b68461-5317-4112-b805-8de17eaa216b",
   "prevId": "781f749d-52b5-4486-ab3e-33ebc13236eb",
   "version": "7",
   "dialect": "postgresql",
@@ -1401,6 +1401,13 @@
           "type": "text",
           "primaryKey": false,
           "notNull": false
+        },
+        "resourceLimitsOverride": {
+          "name": "resourceLimitsOverride",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
         },
         "cpuLimit": {
           "name": "cpuLimit",
@@ -3182,6 +3189,25 @@
           "notNull": true,
           "default": "'idle'"
         },
+        "resourceLimitsOverride": {
+          "name": "resourceLimitsOverride",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "overrideMemoryLimit": {
+          "name": "overrideMemoryLimit",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "overrideCpuLimit": {
+          "name": "overrideCpuLimit",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
         "icon": {
           "name": "icon",
           "type": "text",
@@ -4655,6 +4681,13 @@
           "primaryKey": false,
           "notNull": false
         },
+        "resourceLimitsOverride": {
+          "name": "resourceLimitsOverride",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
         "cpuLimit": {
           "name": "cpuLimit",
           "type": "text",
@@ -4936,6 +4969,13 @@
           "primaryKey": false,
           "notNull": false
         },
+        "resourceLimitsOverride": {
+          "name": "resourceLimitsOverride",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
         "cpuLimit": {
           "name": "cpuLimit",
           "type": "text",
@@ -5205,6 +5245,13 @@
           "type": "text",
           "primaryKey": false,
           "notNull": false
+        },
+        "resourceLimitsOverride": {
+          "name": "resourceLimitsOverride",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
         },
         "cpuLimit": {
           "name": "cpuLimit",
@@ -5710,6 +5757,13 @@
           "type": "text",
           "primaryKey": false,
           "notNull": false
+        },
+        "resourceLimitsOverride": {
+          "name": "resourceLimitsOverride",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
         },
         "cpuLimit": {
           "name": "cpuLimit",
@@ -7086,6 +7140,13 @@
           "primaryKey": false,
           "notNull": false
         },
+        "resourceLimitsOverride": {
+          "name": "resourceLimitsOverride",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
         "cpuLimit": {
           "name": "cpuLimit",
           "type": "text",
@@ -7611,6 +7672,13 @@
           "primaryKey": false,
           "notNull": false
         },
+        "resourceLimitsOverride": {
+          "name": "resourceLimitsOverride",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
         "cpuLimit": {
           "name": "cpuLimit",
           "type": "text",
@@ -7878,6 +7946,97 @@
       },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.resource_limit_profile": {
+      "name": "resource_limit_profile",
+      "schema": "",
+      "columns": {
+        "resourceLimitProfileId": {
+          "name": "resourceLimitProfileId",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "organizationId": {
+          "name": "organizationId",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "appliesToLocalServer": {
+          "name": "appliesToLocalServer",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "limits": {
+          "name": "limits",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'{}'::jsonb"
+        },
+        "createdAt": {
+          "name": "createdAt",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {
+        "resource_limit_profile_local_server_unique": {
+          "name": "resource_limit_profile_local_server_unique",
+          "columns": [
+            {
+              "expression": "organizationId",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "where": "\"resource_limit_profile\".\"appliesToLocalServer\"",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "resource_limit_profile_organizationId_organization_id_fk": {
+          "name": "resource_limit_profile_organizationId_organization_id_fk",
+          "tableFrom": "resource_limit_profile",
+          "tableTo": "organization",
+          "columnsFrom": [
+            "organizationId"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "resource_limit_profile_org_name_unique": {
+          "name": "resource_limit_profile_org_name_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "organizationId",
+            "name"
+          ]
+        }
+      },
       "policies": {},
       "checkConstraints": {},
       "isRLSEnabled": false
@@ -8546,6 +8705,12 @@
           "primaryKey": false,
           "notNull": true,
           "default": "'{\"url\":\"\",\"token\":\"\",\"interval\":60,\"headers\":\"\",\"retentionDays\":30,\"thresholds\":{\"cpu\":0,\"memory\":0}}'::jsonb"
+        },
+        "resourceLimitProfileId": {
+          "name": "resourceLimitProfileId",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
         }
       },
       "indexes": {},
@@ -8572,6 +8737,19 @@
           ],
           "columnsTo": [
             "sshKeyId"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        },
+        "server_resourceLimitProfileId_resource_limit_profile_resourceLimitProfileId_fk": {
+          "name": "server_resourceLimitProfileId_resource_limit_profile_resourceLimitProfileId_fk",
+          "tableFrom": "server",
+          "tableTo": "resource_limit_profile",
+          "columnsFrom": [
+            "resourceLimitProfileId"
+          ],
+          "columnsTo": [
+            "resourceLimitProfileId"
           ],
           "onDelete": "set null",
           "onUpdate": "no action"
@@ -9934,207 +10112,6 @@
           "onUpdate": "no action"
         }
       },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "public.oidc_sso_auth_event": {
-      "name": "oidc_sso_auth_event",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "text",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "type": {
-          "name": "type",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "outcome": {
-          "name": "outcome",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "reason": {
-          "name": "reason",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "email": {
-          "name": "email",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "user_id": {
-          "name": "user_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "ip": {
-          "name": "ip",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "correlation_id": {
-          "name": "correlation_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "emergency_origin": {
-          "name": "emergency_origin",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": false
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {
-        "oidcSsoAuthEvent_createdAt_idx": {
-          "name": "oidcSsoAuthEvent_createdAt_idx",
-          "columns": [
-            {
-              "expression": "created_at",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {},
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "public.oidc_sso_config": {
-      "name": "oidc_sso_config",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "text",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "mode": {
-          "name": "mode",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'disabled'"
-        },
-        "issuer_url": {
-          "name": "issuer_url",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "client_id": {
-          "name": "client_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "client_secret": {
-          "name": "client_secret",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "access_group": {
-          "name": "access_group",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "admin_group": {
-          "name": "admin_group",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "groups_claim": {
-          "name": "groups_claim",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'groups'"
-        },
-        "extra_scopes": {
-          "name": "extra_scopes",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "''"
-        },
-        "button_label": {
-          "name": "button_label",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'Sign in with SSO'"
-        },
-        "allow_insecure_http": {
-          "name": "allow_insecure_http",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": false
-        },
-        "verified_issuer": {
-          "name": "verified_issuer",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "verified_at": {
-          "name": "verified_at",
-          "type": "timestamp",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "timestamp",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {},
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
       "policies": {},

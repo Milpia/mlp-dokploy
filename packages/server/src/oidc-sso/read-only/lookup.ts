@@ -90,6 +90,14 @@ export const drizzleSubResourceOwner: SubResourceOwner = {
 				return first(
 					await db.query.backups.findFirst({
 						where: eq(backups.backupId, id),
+						columns: {
+							composeId: true,
+							postgresId: true,
+							mysqlId: true,
+							mariadbId: true,
+							mongoId: true,
+							libsqlId: true,
+						},
 					}),
 					SERVICE_COLUMNS,
 				);
@@ -105,7 +113,7 @@ export const drizzleSubResourceOwner: SubResourceOwner = {
 					await db.query.schedules.findFirst({
 						where: eq(schedules.scheduleId, id),
 					}),
-					["applicationId", "composeId"],
+					SERVICE_COLUMNS,
 				);
 			case "previewDeployment":
 				return first(

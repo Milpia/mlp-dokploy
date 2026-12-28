@@ -182,3 +182,80 @@ describe("a developer's profile against upstream checks (spec 005, US2)", () => 
 		).rejects.toMatchObject({ code: "UNAUTHORIZED" });
 	});
 });
+
+describe("restricted API keys when the owner's profile expires (spec 005, FR-017)", () => {
+	it("NFR-SEC-001: no key keeps the old scope, not even for one request", async () => {
+		const { eq } = await import("drizzle-orm");
+		const { restrictApiKey, runWithApiKey } = await import(
+			"@dokploy/server/services/api-key-access"
+		);
+		const { findProfileWithLogin } = await import(
+			"@dokploy/server/oidc-sso/member-profile/status"
+		);
+		const { listProfiledUserIds } = await import(
+			"@dokploy/server/oidc-sso/member-profile/store"
+		);
+		const { createMemberProfileGuard } = await import(
+			"@/server/api/middlewares/member-profile"
+		);
+
+		let now = new Date();
+		await db.insert(schema.oidcSsoLoginState).values({
+			userId: DEV,
+			groups: ["developers"],
+			lastSsoLoginAt: now,
+			updatedAt: now,
+		});
+		const guard = createMemberProfileGuard(() => ({
+			services: {
+				config: { getEffective: async () => ({ groupProfiles: "{}" }) },
+				events: { record: async () => {} },
+			} as never,
+			findRole: async () => "member",
+			findProfile: findProfileWithLogin,
+			listProfiledUserIds,
+			expire: (run) =>
+				db.transaction((tx) => run(drizzleMemberProfileStore(tx as never))),
+			now: () => now,
+		}));
+
+		const owner = await db.query.member.findFirst({
+			where: eq(schema.member.userId, DEV),
+			with: { user: true },
+		});
+		const authenticate = async (access: object) => {
+			const key = await restrictApiKey("key", access as never, owner as never);
+			if (!key) throw new Error("API key rejected");
+			return key;
+		};
+		const request = (key: Awaited<ReturnType<typeof authenticate>>) =>
+			runWithApiKey(key, () =>
+				guard({
+					ctx: {
+						user: { id: DEV, role: key.member.role },
+						session: { restrictedApiKey: key },
+					},
+					next: () => checkServiceAccess(ctx, "s-alpha-staging"),
+				}),
+			);
+
+		const readOnly = { type: "readOnly", resources: null };
+		const custom = { type: "custom", capabilities: {}, resources: null };
+		await expect(
+			request(await authenticate(readOnly)),
+		).resolves.toBeUndefined();
+
+		const [first, parallel, writer] = await Promise.all([
+			authenticate(readOnly),
+			authenticate(readOnly),
+			authenticate(custom),
+		]);
+		now = new Date(now.getTime() + 9 * 60 * 60 * 1000);
+		for (const key of [first, parallel, writer]) {
+			await expect(request(key)).rejects.toMatchObject({
+				code: "UNAUTHORIZED",
+			});
+			expect(key.member.accessedProjects).toEqual([]);
+		}
+	});
+});

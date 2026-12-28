@@ -143,7 +143,7 @@ describe("performance (NFR-PERF, SC-008, SC-009)", TIMING, () => {
 		);
 
 		expect(
-			responses.every((r) => r.headers.get("location") === "/dashboard/home"),
+			responses.every((r) => r.headers.get("location") === "/projects"),
 		).toBe(true);
 		console.info(
 			`[perf] 50 concurrent callbacks p95: ${p95(durations).toFixed(2)} ms`,

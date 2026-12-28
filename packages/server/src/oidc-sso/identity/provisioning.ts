@@ -181,7 +181,6 @@ const drizzleTx = (tx: Tx): ProvisioningTx => ({
 				firstName,
 				lastName,
 				emailVerified: true,
-				isRegistered: true,
 				updatedAt: now,
 			})
 			.returning({ id: user.id });

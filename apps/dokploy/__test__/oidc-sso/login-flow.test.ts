@@ -32,7 +32,7 @@ describe("startLogin", () => {
 		});
 		expect(result).toMatchObject({
 			ok: true,
-			tx: { returnTo: "/dashboard/home", state: "st" },
+			tx: { returnTo: "/projects", state: "st" },
 		});
 	});
 

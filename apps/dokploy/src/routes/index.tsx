@@ -11,24 +11,25 @@ import {
 	redirect,
 	useNavigate,
 } from "@tanstack/react-router";
-import { Fingerprint } from "lucide-react";
+import { ChevronRight, Fingerprint, LifeBuoy, LogIn } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
 import { SignInWithSso } from "~/components/auth/sign-in-with-sso";
-import { OnboardingLayout } from "~/components/layouts/onboarding-layout";
+import {
+	AuthDivider,
+	AuthError,
+	OnboardingLayout,
+} from "~/components/layouts/onboarding-layout";
 import { SignInWithGithub } from "~/components/proprietary/auth/sign-in-with-github";
 import { SignInWithGoogle } from "~/components/proprietary/auth/sign-in-with-google";
 import { SignInWithSSO } from "~/components/proprietary/sso/sign-in-with-sso";
 import { AlertBlock } from "~/components/shared/alert-block";
-import { Logo } from "~/components/shared/logo";
 import { Button } from "~/components/ui/button";
-import { CardContent, CardDescription } from "~/components/ui/card";
 import {
 	Dialog,
 	DialogContent,
-	DialogDescription,
 	DialogHeader,
 	DialogTitle,
 } from "~/components/ui/dialog";
@@ -43,6 +44,8 @@ import {
 import { Input } from "~/components/ui/input";
 import { Label } from "~/components/ui/label";
 import { authClient } from "~/lib/auth-client";
+import { parseLoginSearch } from "~/lib/login-search";
+import { getMcpResumeUrl } from "~/lib/mcp-oauth";
 import { SSO_ERROR_MESSAGES, ssoSignInUrl } from "~/lib/oidc-sso";
 import { cn } from "~/lib/utils";
 import { api } from "~/utils/api";
@@ -62,25 +65,8 @@ type LoginForm = z.infer<typeof LoginSchema>;
 const isSsoError = (value: string): value is LoginErrorCode =>
 	(LOGIN_ERROR_CODES as readonly string[]).includes(value);
 
-type LoginSearch = {
-	error?: string;
-	ref?: string;
-	returnTo?: string;
-	emergency?: string;
-	signed_out?: string;
-};
-
-const optionalString = (value: unknown) =>
-	typeof value === "string" ? value : undefined;
-
 export const Route = createFileRoute("/")({
-	validateSearch: (search: Record<string, unknown>): LoginSearch => ({
-		error: optionalString(search.error),
-		ref: optionalString(search.ref),
-		returnTo: optionalString(search.returnTo),
-		emergency: optionalString(search.emergency),
-		signed_out: optionalString(search.signed_out),
-	}),
+	validateSearch: parseLoginSearch,
 	beforeLoad: async ({ context, search }) => {
 		const isCloud = await context.trpc.settings.isCloud.fetch();
 		if (!isCloud && !(await context.trpc.settings.isAdminPresent.fetch())) {
@@ -88,14 +74,14 @@ export const Route = createFileRoute("/")({
 		}
 		const session = await context.trpc.user.session.fetch().catch(() => null);
 		if (session) {
-			throw redirect({ to: "/dashboard/home" });
+			throw redirect({ to: "/projects" });
 		}
 
 		const sso = await context.trpc.oidcSso.publicConfig
 			.fetch()
 			.catch(() => ({ mode: "disabled" as const, buttonLabel: "" }));
 		const returnTo = search.returnTo ? sanitizeReturnTo(search.returnTo) : null;
-		const emergency = search.emergency === "1";
+		const emergency = search.emergency === 1;
 
 		// SSO-only skips the local form entirely (FR-004), except to show a login
 		// error (FR-016, no redirect loop), after signing out from a provider
@@ -104,7 +90,7 @@ export const Route = createFileRoute("/")({
 			sso.mode === "sso-only" &&
 			!emergency &&
 			!search.error &&
-			search.signed_out !== "1"
+			search.signed_out !== 1
 		) {
 			throw redirect({
 				href: ssoSignInUrl(returnTo ?? undefined),
@@ -116,7 +102,7 @@ export const Route = createFileRoute("/")({
 			sso: { mode: sso.mode, buttonLabel: sso.buttonLabel },
 			returnTo,
 			emergency,
-			signedOut: search.signed_out === "1",
+			signedOut: search.signed_out === 1,
 		};
 	},
 	loader: async ({ context }) => {
@@ -136,16 +122,8 @@ export const Route = createFileRoute("/")({
 			signedOut: context.signedOut,
 		};
 	},
-	component: LoginPage,
+	component: Home,
 });
-
-function LoginPage() {
-	return (
-		<OnboardingLayout>
-			<Home />
-		</OnboardingLayout>
-	);
-}
 
 function Home() {
 	const { IS_CLOUD, enforceSSO, sso, returnTo, emergency, signedOut } =
@@ -177,6 +155,13 @@ function Home() {
 			password: "",
 		},
 	});
+	const { data: demo } = api.settings.demo.useQuery();
+
+	useEffect(() => {
+		if (demo?.email) {
+			loginForm.reset({ email: demo.email, password: demo.password });
+		}
+	}, [demo, loginForm]);
 
 	useEffect(() => {
 		if (!queryError) return;
@@ -199,6 +184,10 @@ function Home() {
 							: "We couldn't complete sign-in. Please try again or contact your administrator.",
 		);
 
+		// In SSO-only, a login page without an error goes straight back to the
+		// provider, so clearing it here would loop (FR-016).
+		if (sso.mode === "sso-only") return;
+
 		navigate({
 			search: (prev) => ({ ...prev, error: undefined, ref: undefined }),
 			replace: true,
@@ -207,8 +196,13 @@ function Home() {
 	}, [queryError]);
 
 	const goToDashboard = async () => {
+		const resumeUrl = getMcpResumeUrl();
+		if (resumeUrl) {
+			window.location.assign(resumeUrl);
+			return;
+		}
 		await queryClient.invalidateQueries({ refetchType: "none" });
-		await navigate({ to: "/dashboard/home" });
+		await navigate({ to: "/projects" });
 	};
 
 	const onSubmit = async (values: LoginForm) => {
@@ -238,7 +232,6 @@ function Home() {
 			if (data && "twoFactorRedirect" in data && data.twoFactorRedirect) {
 				setTwoFactorCode("");
 				setIsTwoFactor(true);
-				toast.info("Please enter your 2FA code");
 				return;
 			}
 
@@ -341,28 +334,26 @@ function Home() {
 
 	const isSsoOnly = sso.mode === "sso-only" && !emergency;
 
-	const loginContent = (
-		<>
+	const providerCount = 1 + (showSignInWithSSO ? 1 : 0) + (IS_CLOUD ? 2 : 0);
+	const providerDisplay =
+		providerCount === 1 ? "full" : providerCount === 2 ? "short" : "icon";
+
+	const loginContent = (openSSO?: () => void) => (
+		<div className="flex flex-col gap-5">
 			{sso.mode === "button" && (
-				<div className="flex flex-col gap-4 mb-4">
+				<>
 					<SignInWithSso
 						label={sso.buttonLabel}
 						returnTo={returnTo ?? undefined}
 					/>
-					<div className="flex items-center gap-2 text-xs text-muted-foreground">
-						<span className="h-px flex-1 bg-border" />
-						or
-						<span className="h-px flex-1 bg-border" />
-					</div>
-				</div>
+					<AuthDivider />
+				</>
 			)}
-			{IS_CLOUD && <SignInWithGithub />}
-			{IS_CLOUD && <SignInWithGoogle />}
 			<Form {...loginForm}>
 				<form
 					method="post"
 					onSubmit={loginForm.handleSubmit(onSubmit)}
-					className="space-y-4"
+					className="flex flex-col gap-4"
 					id="login-form"
 				>
 					<FormField
@@ -372,7 +363,11 @@ function Home() {
 							<FormItem>
 								<FormLabel>Email</FormLabel>
 								<FormControl>
-									<Input placeholder="john@example.com" {...field} />
+									<Input
+										placeholder="you@example.com"
+										autoComplete="email"
+										{...field}
+									/>
 								</FormControl>
 								<FormMessage />
 							</FormItem>
@@ -387,7 +382,8 @@ function Home() {
 								<FormControl>
 									<Input
 										type="password"
-										placeholder="Enter your password"
+										placeholder="************"
+										autoComplete="current-password"
 										{...field}
 									/>
 								</FormControl>
@@ -396,282 +392,275 @@ function Home() {
 						)}
 					/>
 					<Button className="w-full" type="submit" isLoading={isLoginLoading}>
-						Login
+						Continue
+						<ChevronRight />
 					</Button>
 				</form>
 			</Form>
-			<Button
-				variant="outline"
-				className="w-full mt-4"
-				type="button"
-				onClick={onPasskeySignIn}
-				isLoading={isPasskeyLoading}
-			>
-				<Fingerprint className="size-4" />
-				Sign in with Passkey
-			</Button>
-		</>
+			{!demo && (
+				<>
+					<AuthDivider />
+					<div
+						className={cn(
+							"grid gap-2",
+							providerCount === 2 && "grid-cols-2",
+							providerCount === 3 && "grid-cols-3",
+							providerCount === 4 && "grid-cols-4",
+						)}
+					>
+						<Button
+							variant="outline"
+							className="w-full"
+							type="button"
+							aria-label="Sign in with passkey"
+							title={providerDisplay === "icon" ? "Passkey" : undefined}
+							onClick={onPasskeySignIn}
+							isLoading={isPasskeyLoading}
+						>
+							<Fingerprint className="size-[18px]" />
+							{providerDisplay === "full" && "Sign in with passkey"}
+							{providerDisplay === "short" && "Passkey"}
+						</Button>
+						{openSSO && (
+							<Button
+								variant="outline"
+								className="w-full"
+								type="button"
+								aria-label="Sign in with SSO"
+								title={providerDisplay === "icon" ? "SSO" : undefined}
+								onClick={openSSO}
+							>
+								<LogIn className="size-[18px]" />
+								{providerDisplay !== "icon" && "SSO"}
+							</Button>
+						)}
+						{IS_CLOUD && <SignInWithGithub display={providerDisplay} />}
+						{IS_CLOUD && <SignInWithGoogle display={providerDisplay} />}
+					</div>
+				</>
+			)}
+		</div>
 	);
 
 	const forgotPasswordContent = (
 		<div className="flex flex-col gap-4">
-			<p className="text-sm text-muted-foreground whitespace-pre-line">
+			<p className="whitespace-pre-line text-sm text-muted-foreground">
 				{whitelabeling?.passwordResetGuide ||
 					"To reset your password, please contact your administrator. They will help you regain access to your account."}
 			</p>
 			<Button className="w-full" asChild>
-				<a href={`mailto:${whitelabeling?.supportEmail}`}>Get Support</a>
+				<a href={`mailto:${whitelabeling?.supportEmail}`}>
+					<LifeBuoy />
+					Get Support
+				</a>
 			</Button>
 		</div>
 	);
 
+	const resetPasswordAction = IS_CLOUD ? (
+		<Link to="/send-reset-password">Forgot password?</Link>
+	) : hasCustomPasswordReset && !isTwoFactor ? (
+		showForgotPassword ? null : (
+			<button type="button" onClick={() => setShowForgotPassword(true)}>
+				Forgot password?
+			</button>
+		)
+	) : !hasCustomPasswordReset ? (
+		<a
+			href="https://docs.dokploy.com/docs/core/reset-password"
+			target="_blank"
+			rel="noreferrer"
+		>
+			Forgot password?
+		</a>
+	) : null;
+
+	const forgotPasswordLink = showForgotPassword ? (
+		<button type="button" onClick={() => setShowForgotPassword(false)}>
+			Back to sign in
+		</button>
+	) : resetPasswordAction ? (
+		<span className="ml-auto">{resetPasswordAction}</span>
+	) : null;
+
 	return (
-		<>
-			<div className="flex flex-col space-y-2 text-center">
-				<h1 className="text-2xl font-semibold tracking-tight">
-					<div className="flex flex-row items-center justify-center gap-2">
-						<Logo
-							className="size-12"
-							logoUrl={
-								whitelabeling?.loginLogoUrl ||
-								whitelabeling?.logoUrl ||
-								undefined
-							}
-							logoLightUrl={
-								whitelabeling?.loginLogoLightUrl ||
-								whitelabeling?.logoLightUrl ||
-								undefined
-							}
-						/>
-						Sign in
-					</div>
-				</h1>
-				<p className="text-sm text-muted-foreground">
-					Enter your email and password to sign in
-				</p>
-			</div>
-			{error && (
-				<AlertBlock type="error" className="my-2">
-					<span>{error}</span>
-				</AlertBlock>
-			)}
+		<OnboardingLayout
+			title={
+				isTwoFactor
+					? "Two-factor authentication"
+					: showForgotPassword
+						? "Reset your password"
+						: "Sign in"
+			}
+			description={
+				isTwoFactor
+					? "Enter the 6-digit code from your authenticator app."
+					: demo?.email
+						? "This is the Dokploy demo. The login is already filled in, just press Continue."
+						: undefined
+			}
+			footer={
+				isTwoFactor || demo || isSsoOnly ? undefined : IS_CLOUD ? (
+					<>
+						<span>
+							No account? <Link to="/register">Create one</Link>
+						</span>
+						{forgotPasswordLink}
+					</>
+				) : (
+					forgotPasswordLink
+				)
+			}
+		>
+			{error && <AuthError>{error}</AuthError>}
 			{signedOut && (
-				<AlertBlock type="info" className="my-2">
-					<span>You have been signed out.</span>
-				</AlertBlock>
+				<AlertBlock type="info">You have been signed out.</AlertBlock>
 			)}
 			{emergency && sso.mode === "sso-only" && (
-				<AlertBlock type="warning" className="my-2">
-					<span>
-						Emergency access — only the instance owner can sign in here. Every
-						attempt is recorded.
-					</span>
+				<AlertBlock type="warning">
+					Emergency access — only the instance owner can sign in here. Every
+					attempt is recorded.
 				</AlertBlock>
 			)}
-			<CardContent className="p-0">
-				{!isTwoFactor ? (
-					showForgotPassword ? (
-						forgotPasswordContent
-					) : (
-						<>
-							{isSsoOnly ? (
-								<SignInWithSso
-									label={sso.buttonLabel}
-									returnTo={returnTo ?? undefined}
-								/>
-							) : enforceSSO ? (
-								<SignInWithSSO enforce />
-							) : showSignInWithSSO ? (
-								<SignInWithSSO>{loginContent}</SignInWithSSO>
-							) : (
-								loginContent
-							)}
-						</>
-					)
+			{!isTwoFactor ? (
+				showForgotPassword ? (
+					forgotPasswordContent
+				) : isSsoOnly ? (
+					<SignInWithSso
+						label={sso.buttonLabel}
+						returnTo={returnTo ?? undefined}
+					/>
+				) : enforceSSO ? (
+					<SignInWithSSO enforce />
+				) : showSignInWithSSO ? (
+					<SignInWithSSO>{(openSSO) => loginContent(openSSO)}</SignInWithSSO>
 				) : (
-					<>
-						<form
-							method="post"
-							onSubmit={onTwoFactorSubmit}
-							className="space-y-4"
-							id="two-factor-form"
-							autoComplete="on"
-						>
-							<div className="flex flex-col gap-2">
-								<Label htmlFor="totp-code">2FA Code</Label>
-								{/* Visible input so password managers can autofill it */}
-								<div className="group relative isolate w-56">
-									<Input
-										id="totp-code"
-										name="totp"
-										value={twoFactorCode}
-										onChange={(e) => {
-											const code = e.target.value.replace(/\D/g, "");
-											setTwoFactorCode(code);
-											setTwoFactorCaret(e.target.selectionStart ?? code.length);
-											if (code.length === 6) verifyTwoFactorCode(code);
-										}}
-										onSelect={(e) =>
-											setTwoFactorCaret(e.currentTarget.selectionStart ?? 0)
-										}
-										autoComplete="one-time-code"
-										inputMode="numeric"
-										maxLength={6}
-										readOnly={isTwoFactorLoading}
-										autoFocus
-										className={cn(
-											"h-8 border-0 py-0 pr-0 pl-[calc((2rem_-_1ch)/2)] font-mono text-base tracking-[calc(2rem_-_1ch)] focus-visible:ring-0 md:text-base dark:bg-transparent",
-											twoFactorCursor === 6 && "caret-transparent",
-										)}
-									/>
-									<div
-										aria-hidden
-										className="pointer-events-none absolute inset-y-0 left-0 -z-10 flex"
-									>
-										{[0, 1, 2, 3, 4, 5].map((slot) => (
-											<div
-												key={slot}
-												data-active={slot === Math.min(twoFactorCursor, 5)}
-												className="relative size-8 border-y border-r border-input first:rounded-l-lg first:border-l last:rounded-r-lg dark:bg-input/30 group-focus-within:data-[active=true]:z-10 group-focus-within:data-[active=true]:border-ring group-focus-within:data-[active=true]:ring-3 group-focus-within:data-[active=true]:ring-ring/50"
-											/>
-										))}
-									</div>
-								</div>
-								<CardDescription>
-									Enter the 6-digit code from your authenticator app
-								</CardDescription>
-								<button
-									type="button"
-									onClick={() => setIsBackupCodeModalOpen(true)}
-									className="text-sm text-muted-foreground hover:underline self-start mt-2"
-								>
-									Lost access to your authenticator app?
-								</button>
-							</div>
-
-							<div className="grid grid-cols-2 gap-4">
-								<Button
-									variant="outline"
-									className="w-full"
-									type="button"
-									onClick={() => {
-										setIsTwoFactor(false);
-										setTwoFactorCode("");
+					loginContent()
+				)
+			) : (
+				<>
+					<form
+						method="post"
+						onSubmit={onTwoFactorSubmit}
+						className="flex flex-col gap-5"
+						id="two-factor-form"
+						autoComplete="on"
+					>
+						<div className="flex flex-col gap-2">
+							<Label htmlFor="totp-code" className="sr-only">
+								2FA Code
+							</Label>
+							{/* Visible input so password managers can autofill it */}
+							<div className="group relative isolate w-60">
+								<Input
+									id="totp-code"
+									name="totp"
+									value={twoFactorCode}
+									onChange={(e) => {
+										const code = e.target.value.replace(/\D/g, "");
+										setTwoFactorCode(code);
+										setTwoFactorCaret(e.target.selectionStart ?? code.length);
+										if (code.length === 6) verifyTwoFactorCode(code);
 									}}
+									onSelect={(e) =>
+										setTwoFactorCaret(e.currentTarget.selectionStart ?? 0)
+									}
+									autoComplete="one-time-code"
+									inputMode="numeric"
+									maxLength={6}
+									readOnly={isTwoFactorLoading}
+									autoFocus
+									className={cn(
+										"h-10 border-0 bg-transparent! py-0 pr-0 pl-[calc((2.5rem_-_1ch)/2)] font-mono text-base tracking-[calc(2.5rem_-_1ch)] shadow-none! focus-visible:ring-0 md:text-base",
+										twoFactorCursor === 6 && "caret-transparent",
+									)}
+								/>
+								<div
+									aria-hidden
+									className="pointer-events-none absolute inset-y-0 left-0 -z-10 flex"
 								>
-									Back
-								</Button>
-								<Button
-									className="w-full"
-									type="submit"
-									isLoading={isTwoFactorLoading}
-								>
-									Verify
-								</Button>
-							</div>
-						</form>
-
-						<Dialog
-							open={isBackupCodeModalOpen}
-							onOpenChange={setIsBackupCodeModalOpen}
-						>
-							<DialogContent>
-								<DialogHeader>
-									<DialogTitle>Enter Backup Code</DialogTitle>
-									<DialogDescription>
-										Enter one of your backup codes to access your account
-									</DialogDescription>
-								</DialogHeader>
-
-								<form
-									method="post"
-									onSubmit={onBackupCodeSubmit}
-									className="space-y-4"
-								>
-									<div className="flex flex-col gap-2">
-										<Label>Backup Code</Label>
-										<Input
-											value={backupCode}
-											onChange={(e) => setBackupCode(e.target.value)}
-											placeholder="Enter your backup code"
-											className="font-mono"
+									{[0, 1, 2, 3, 4, 5].map((slot) => (
+										<div
+											key={slot}
+											data-active={slot === Math.min(twoFactorCursor, 5)}
+											className="relative size-10 border-y border-r border-input bg-background first:rounded-l-lg first:border-l last:rounded-r-lg group-focus-within:data-[active=true]:z-10 group-focus-within:data-[active=true]:border-muted-foreground group-focus-within:data-[active=true]:ring-3 group-focus-within:data-[active=true]:ring-foreground/10"
 										/>
-										<CardDescription>
-											Enter one of the backup codes you received when setting up
-											2FA
-										</CardDescription>
-									</div>
-
-									<div className="flex gap-4">
-										<Button
-											variant="outline"
-											className="w-full"
-											type="button"
-											onClick={() => {
-												setIsBackupCodeModalOpen(false);
-												setBackupCode("");
-											}}
-										>
-											Cancel
-										</Button>
-										<Button
-											className="w-full"
-											type="submit"
-											isLoading={isBackupCodeLoading}
-										>
-											Verify
-										</Button>
-									</div>
-								</form>
-							</DialogContent>
-						</Dialog>
-					</>
-				)}
-
-				<div className="flex flex-row justify-between flex-wrap">
-					<div className="mt-4 text-center text-sm flex flex-row justify-center gap-2">
-						{IS_CLOUD && (
-							<Link
-								className="hover:underline text-muted-foreground"
-								to="/register"
-							>
-								Create an account
-							</Link>
-						)}
-					</div>
-
-					<div className="mt-4 text-sm flex flex-row justify-center gap-2">
-						{IS_CLOUD ? (
-							<Link
-								className="hover:underline text-muted-foreground"
-								to="/send-reset-password"
-							>
-								Lost your password?
-							</Link>
-						) : hasCustomPasswordReset && !isTwoFactor ? (
+									))}
+								</div>
+							</div>
 							<button
 								type="button"
-								className="hover:underline text-muted-foreground"
-								onClick={() => setShowForgotPassword((prev) => !prev)}
+								onClick={() => setIsBackupCodeModalOpen(true)}
+								className="self-start text-[14px] text-muted-foreground hover:text-foreground"
 							>
-								{showForgotPassword
-									? "Go back to login"
-									: "Lost your password?"}
+								Use a backup code instead
 							</button>
-						) : !hasCustomPasswordReset ? (
-							<a
-								className="hover:underline text-muted-foreground"
-								href="https://docs.dokploy.com/docs/core/reset-password"
-								target="_blank"
-								rel="noreferrer"
+						</div>
+						<Button
+							className="w-full"
+							type="submit"
+							isLoading={isTwoFactorLoading}
+						>
+							Verify
+						</Button>
+						<button
+							type="button"
+							onClick={() => {
+								setIsTwoFactor(false);
+								setTwoFactorCode("");
+							}}
+							className="self-center text-[14px] text-muted-foreground hover:text-foreground"
+						>
+							Use a different account
+						</button>
+					</form>
+					<Dialog
+						open={isBackupCodeModalOpen}
+						onOpenChange={setIsBackupCodeModalOpen}
+					>
+						<DialogContent className="sm:max-w-sm">
+							<DialogHeader>
+								<DialogTitle>Use a backup code</DialogTitle>
+							</DialogHeader>
+							<form
+								method="post"
+								onSubmit={onBackupCodeSubmit}
+								className="flex flex-col gap-4"
 							>
-								Lost your password?
-							</a>
-						) : null}
-					</div>
-				</div>
-				<div className="p-2" />
-			</CardContent>
-		</>
+								<div className="flex flex-col gap-2">
+									<Label htmlFor="backup-code">Backup code</Label>
+									<Input
+										id="backup-code"
+										value={backupCode}
+										onChange={(e) => setBackupCode(e.target.value)}
+										placeholder="xxxxx-xxxxx"
+										className="font-mono"
+										autoFocus
+									/>
+									<p className="text-xs text-muted-foreground">
+										One of the codes you saved when you set up 2FA.
+									</p>
+								</div>
+								<div className="flex justify-end gap-2">
+									<Button
+										variant="secondary"
+										type="button"
+										onClick={() => {
+											setIsBackupCodeModalOpen(false);
+											setBackupCode("");
+										}}
+									>
+										Cancel
+									</Button>
+									<Button type="submit" isLoading={isBackupCodeLoading}>
+										Verify
+									</Button>
+								</div>
+							</form>
+						</DialogContent>
+					</Dialog>
+				</>
+			)}
+		</OnboardingLayout>
 	);
 }

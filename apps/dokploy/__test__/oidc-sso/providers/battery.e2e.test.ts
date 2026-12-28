@@ -124,14 +124,14 @@ describe.skipIf(!providerId)(`OIDC provider battery: ${providerId}`, () => {
 
 	scenario("login-provisioning", async () => {
 		const result = await harness.signIn(driver.login, driver.users.member);
-		expect(result.landing).toBe("/dashboard/projects");
+		expect(result.landing).toBe("/projects");
 		expect(result.role).toBe("member");
 		return "passed";
 	});
 
 	scenario("admin-role", async () => {
 		const result = await harness.signIn(driver.login, driver.users.admin);
-		expect(result.landing).toBe("/dashboard/projects");
+		expect(result.landing).toBe("/projects");
 		expect(result.role).toBe("admin");
 		return "passed";
 	});

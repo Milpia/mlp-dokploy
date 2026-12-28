@@ -7,6 +7,7 @@ import {
 	memberNetworkEvent,
 } from "@dokploy/server/oidc-sso/member-profile/network-guard";
 import { TRPCError } from "@trpc/server";
+import { guardedUser } from "./guarded-user";
 
 interface GuardOptions<TResult> {
 	ctx: { user?: { id: string; role?: string | null } | null };
@@ -34,7 +35,7 @@ export const createMemberNetworkGuard =
 		type,
 		next,
 	}: GuardOptions<TResult>): Promise<TResult> => {
-		const call = { user: ctx.user, path, type };
+		const call = { user: guardedUser(ctx.user), path, type };
 		if (!isMemberNetworkChange(call)) return next();
 		const deps = resolveDeps();
 		let active: boolean;

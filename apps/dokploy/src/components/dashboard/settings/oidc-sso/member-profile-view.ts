@@ -43,3 +43,16 @@ export const isReadOnlyService = (
 	!!status?.managed &&
 	!status.expired &&
 	(status.readOnly?.serviceIds.includes(serviceId) ?? false);
+
+// Sections of the service panel that only read, or that hide their own change
+// controls. Any other section, including one a future upstream adds, is disabled.
+const READABLE_SECTIONS = new Set([
+	"deployments",
+	"preview-deployments",
+	"logs",
+	"containers",
+	"monitoring",
+]);
+
+export const isReadableSection = (sectionId: string): boolean =>
+	READABLE_SECTIONS.has(sectionId);

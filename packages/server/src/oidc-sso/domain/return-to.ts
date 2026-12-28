@@ -1,4 +1,4 @@
-export const DEFAULT_RETURN_TO = "/dashboard/home";
+export const DEFAULT_RETURN_TO = "/projects";
 
 const MAX_LENGTH = 2048;
 const PLACEHOLDER_ORIGIN = "http://return-to.invalid";
