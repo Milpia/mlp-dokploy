@@ -90,6 +90,14 @@ export const drizzleSubResourceOwner: SubResourceOwner = {
 				return first(
 					await db.query.backups.findFirst({
 						where: eq(backups.backupId, id),
+						columns: {
+							composeId: true,
+							postgresId: true,
+							mysqlId: true,
+							mariadbId: true,
+							mongoId: true,
+							libsqlId: true,
+						},
 					}),
 					SERVICE_COLUMNS,
 				);
